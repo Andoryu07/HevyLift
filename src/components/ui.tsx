@@ -194,3 +194,31 @@ export function Empty({ icon, title, children }: { icon: Parameters<typeof Icon>
     </div>
   )
 }
+
+/** Stat with a coloured icon bubble. */
+export function StatTile({
+  icon,
+  label,
+  value,
+  color,
+  sub,
+}: {
+  icon: Parameters<typeof Icon>[0]['name']
+  label: string
+  value: ReactNode
+  color: string
+  sub?: ReactNode
+}) {
+  return (
+    <div className="card stat-tile" style={{ ['--tile' as string]: color }}>
+      <span className="stat-icon">
+        <Icon name={icon} size={18} stroke={2.4} />
+      </span>
+      <span className="stat-value">{value}</span>
+      <span className="stat-label">
+        {label}
+        {sub && <span className="faint"> · {sub}</span>}
+      </span>
+    </div>
+  )
+}
