@@ -1,5 +1,8 @@
 import { useMemo, useState } from 'react'
-import { BarChart } from '../components/Chart'
+import { BarChart, DonutChart } from '../components/Chart'
+import { GROUPS, GROUP_OF } from '../data/muscleGroups'
+import { muscleSets } from '../lib/stats'
+import type { Muscle } from '../types'
 import { Icon } from '../components/Icon'
 import { WorkoutCard } from '../components/WorkoutCard'
 import { Empty, Segmented } from '../components/ui'
@@ -126,8 +129,13 @@ export function HistoryTab() {
                 { value: 'volume', label: `Volume (${unit})` },
               ]}
             />
-            <BarChart bars={weeks} />
+            <BarChart
+              bars={weeks}
+              color={chart === 'count' ? '#a56cff' : '#1fae74'}
+              format={(v) => (chart === 'count' ? String(v) : `${v >= 10000 ? `${(v / 1000).toFixed(1)}k` : v}`)}
+            />
           </div>
+          <MuscleSplit />
           {day !== null && (
             <button className="chip on" style={{ marginTop: 14 }} onClick={() => setDay(null)}>
               {new Date(day).toLocaleDateString()} <Icon name="x" size={14} />
@@ -148,5 +156,36 @@ export function HistoryTab() {
         </>
       )}
     </>
+  )
+}
+
+function MuscleSplit() {
+  const workouts = useStore((s) => s.workouts)
+  const [days, setDays] = useState<30 | 90>(30)
+  const slices = useMemo(() => {
+    const since = Date.now() - days * 86400000
+    const sets = muscleSets(workouts.filter((w) => w.startedAt >= since))
+    const by: Record<string, number> = {}
+    for (const [m, v] of Object.entries(sets)) by[GROUP_OF[m as Muscle]] = (by[GROUP_OF[m as Muscle]] ?? 0) + v
+    return GROUPS.map((g) => ({ label: g.label, color: g.color, value: by[g.id] ?? 0 }))
+  }, [workouts, days])
+  const total = Math.round(slices.reduce((n, s) => n + s.value, 0))
+  return (
+    <div className="card col" style={{ marginTop: 12, gap: 14 }}>
+      <div className="row">
+        <div className="grow">
+          <div className="bold">Muscle split</div>
+          <div className="tiny muted">Working sets by muscle group</div>
+        </div>
+        <div className="segmented" style={{ width: 120 }}>
+          {([30, 90] as const).map((d) => (
+            <button key={d} className={days === d ? 'on' : ''} style={{ height: 30, fontSize: 12 }} onClick={() => setDays(d)}>
+              {d}d
+            </button>
+          ))}
+        </div>
+      </div>
+      <DonutChart slices={slices} center={total} sub="sets" />
+    </div>
   )
 }

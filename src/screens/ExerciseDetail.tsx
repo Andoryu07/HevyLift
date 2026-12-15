@@ -21,6 +21,16 @@ import { fmtSet } from '../lib/format'
 import { GYM_ITEM, isAvailable, requirementsFor } from '../data/gym'
 import { useActiveGym } from '../lib/store'
 import { EquipmentTile } from './Gyms'
+import { tierBg } from './Ranks'
+
+const METRIC_COLOR: Record<string, string> = {
+  e1rm: '#4d8fff',
+  weight: '#f0507a',
+  volume: '#1fae74',
+  reps: '#d98014',
+  duration: '#15a8b0',
+  distance: '#a56cff',
+}
 
 const LEVEL_NAMES = ['Beginner', 'Novice', 'Intermediate', 'Advanced', 'Elite']
 
@@ -197,7 +207,7 @@ export function ExerciseDetail({ id }: { id: string }) {
         <EquipmentNeeded ex={ex} />
 
         {levels && (
-          <div className="card hero col" style={{ gap: 12 }}>
+          <div className="card col" style={{ gap: 12, background: tierBg(rank) }}>
             <div className="row">
               <RankBadge rank={rank} size={72} />
               <div className="grow">
@@ -258,6 +268,7 @@ export function ExerciseDetail({ id }: { id: string }) {
           )}
           <LineChart
             points={points}
+            color={METRIC_COLOR[metric]}
             format={(v) =>
               metric === 'duration'
                 ? fmtDuration(v)

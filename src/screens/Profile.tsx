@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { LineChart } from '../components/Chart'
 import { Icon, type IconName } from '../components/Icon'
 import { RankBadge, RankLabel } from '../components/RankBadge'
-import { Page, Segmented, TopBar, confirmDialog, toast } from '../components/ui'
+import { Page, Segmented, StatTile, TopBar, confirmDialog, toast } from '../components/ui'
 import { exportCsv, exportJson, readBackup } from '../lib/backup'
 import { completedSets, fmtClock, fmtDate, fmtNumber, fromUnit, toUnit, workoutVolume } from '../lib/calc'
 import { push } from '../lib/nav'
@@ -114,24 +114,19 @@ export function ProfileTab() {
       </div>
 
       <div className="grid-2" style={{ marginTop: 12 }}>
-        <div className="card tight stat">
-          <span className="value">{workouts.length}</span>
-          <span className="label">Workouts</span>
-        </div>
-        <div className="card tight stat">
-          <span className="value">{Math.round(totals.time / 3600)} h</span>
-          <span className="label">Time trained</span>
-        </div>
-        <div className="card tight stat">
-          <span className="value">
-            {fmtNumber(toUnit(totals.volume, settings.unit))} <span className="small">{settings.unit}</span>
-          </span>
-          <span className="label">Total volume</span>
-        </div>
-        <div className="card tight stat">
-          <span className="value">{totals.prs}</span>
-          <span className="label">Personal records</span>
-        </div>
+        <StatTile icon="dumbbell" color="#4d8fff" label="Workouts" value={workouts.length} />
+        <StatTile icon="clock" color="#15a8b0" label="Time trained" value={`${Math.round(totals.time / 3600)} h`} />
+        <StatTile
+          icon="chart"
+          color="#1fae74"
+          label="Total volume"
+          value={
+            <>
+              {fmtNumber(toUnit(totals.volume, settings.unit))} <span className="small">{settings.unit}</span>
+            </>
+          }
+        />
+        <StatTile icon="medal" color="#d98014" label="Personal records" value={totals.prs} />
       </div>
 
       <div className="section-title">Body & training</div>
@@ -276,7 +271,7 @@ export function BodyweightPage() {
         </div>
         <p className="tiny muted">Ranks use the bodyweight saved with each workout, so log changes as they happen.</p>
         <div className="card">
-          <LineChart points={entries.map((e) => ({ x: e.date, y: toUnit(e.weight, unit) }))} format={(y) => `${y.toFixed(1)} ${unit}`} />
+          <LineChart color="#15a8b0" points={entries.map((e) => ({ x: e.date, y: toUnit(e.weight, unit) }))} format={(y) => `${y.toFixed(1)} ${unit}`} />
         </div>
         <div className="list">
           {[...entries].reverse().map((e) => (

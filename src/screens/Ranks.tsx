@@ -31,12 +31,17 @@ function RankProgress({ rank }: { rank: Rank }) {
   return <ProgressBar value={rank.progress} color={`linear-gradient(90deg, ${rank.tier.from}, ${rank.tier.to})`} />
 }
 
+export function tierBg(r: Rank): string {
+  const c = r.score > 0 ? r.tier.color : '#5b8cff'
+  return `radial-gradient(120% 110% at 100% 0%, ${c}40, transparent 60%), radial-gradient(90% 90% at 0% 100%, ${c}22, transparent 60%), linear-gradient(160deg, rgba(31,36,52,0.94), rgba(19,22,31,0.94))`
+}
+
 export function OverallCard({ ranks, compact = false }: { ranks: RankSummary; compact?: boolean }) {
   const workouts = useStore((s) => s.workouts)
   const lv = levelFromXp(totalXp(workouts))
   const r = ranks.overall
   return (
-    <div className="card hero col" style={{ gap: 14 }}>
+    <div className="card col" style={{ gap: 14, background: tierBg(r) }}>
       <div className="row" style={{ gap: 16 }}>
         <RankBadge rank={r} size={compact ? 76 : 96} />
         <div className="grow">
@@ -163,7 +168,7 @@ export function MuscleDetail({ muscle }: { muscle: Muscle }) {
     <Page>
       <TopBar title={MUSCLE_LABELS[muscle]} />
       <div className="page-body col" style={{ gap: 14 }}>
-        <div className="card hero row" style={{ gap: 14 }}>
+        <div className="card row" style={{ gap: 14, background: tierBg(mr.rank) }}>
           <div style={{ width: 130 }}>
             <BodyMap
               labels={false}

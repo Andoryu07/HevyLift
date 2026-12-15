@@ -2,6 +2,7 @@ import { completedSets, fmtDate, fmtDuration, fmtNumber, toUnit, workoutVolume }
 import { push } from '../lib/nav'
 import { getExercise, useStore } from '../lib/store'
 import type { Workout } from '../types'
+import { ExerciseAvatar } from './ExercisePicker'
 import { Icon } from './Icon'
 
 export function WorkoutCard({ w }: { w: Workout }) {
@@ -38,13 +39,16 @@ export function WorkoutCard({ w }: { w: Workout }) {
           <b>{completedSets(w)}</b>
         </span>
       </div>
-      <div className="col" style={{ gap: 3 }}>
+      <div className="col" style={{ gap: 6 }}>
         {w.exercises.slice(0, 4).map((e) => {
           const ex = getExercise(e.exerciseId)
           return (
-            <div key={e.id} className="small ellipsis">
-              <span className="muted">{e.sets.length} × </span>
-              {ex?.name ?? 'Unknown exercise'}
+            <div key={e.id} className="row small" style={{ gap: 8 }}>
+              {ex && <ExerciseAvatar ex={ex} size={24} />}
+              <span className="ellipsis">
+                <span className="muted">{e.sets.length} × </span>
+                {ex?.name ?? 'Unknown exercise'}
+              </span>
             </div>
           )
         })}

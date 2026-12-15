@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { BodyMap } from '../components/BodyMap'
 import { Icon } from '../components/Icon'
 import { RankBadge, RankLabel } from '../components/RankBadge'
-import { Page, ProgressBar, toast } from '../components/ui'
+import { Page, ProgressBar, StatTile, toast } from '../components/ui'
 import { MUSCLE_LABELS } from '../data/exercises'
 import { completedSets, fmtDuration, fmtNumber, toUnit, workoutVolume } from '../lib/calc'
 import { back, replace } from '../lib/nav'
@@ -59,25 +59,10 @@ export function Summary({ id }: { id: string }) {
           <p className="muted">{w.name}</p>
         </div>
 
-        <div className="grid-3 card tight">
-          <div className="stat center">
-            <span className="value" style={{ fontSize: 18 }}>
-              {fmtDuration(((w.endedAt ?? w.startedAt) - w.startedAt) / 1000)}
-            </span>
-            <span className="label">Duration</span>
-          </div>
-          <div className="stat center">
-            <span className="value" style={{ fontSize: 18 }}>
-              {fmtNumber(toUnit(workoutVolume(w, getExercise), unit))}
-            </span>
-            <span className="label">Volume ({unit})</span>
-          </div>
-          <div className="stat center">
-            <span className="value" style={{ fontSize: 18 }}>
-              {completedSets(w)}
-            </span>
-            <span className="label">Sets</span>
-          </div>
+        <div className="grid-3">
+          <StatTile icon="clock" color="#15a8b0" label="Duration" value={<span style={{ fontSize: 18 }}>{fmtDuration(((w.endedAt ?? w.startedAt) - w.startedAt) / 1000)}</span>} />
+          <StatTile icon="chart" color="#1fae74" label={`Volume (${unit})`} value={<span style={{ fontSize: 18 }}>{fmtNumber(toUnit(workoutVolume(w, getExercise), unit))}</span>} />
+          <StatTile icon="check" color="#4d8fff" label="Sets" value={<span style={{ fontSize: 18 }}>{completedSets(w)}</span>} />
         </div>
 
         <div className="card hero col" style={{ gap: 10 }}>
