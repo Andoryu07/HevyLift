@@ -3,6 +3,8 @@ import { TabBar } from './components/TabBar'
 import { ConfirmHost, ToastHost } from './components/ui'
 import { useNav, type Route, type Tab } from './lib/nav'
 import { loadStore, useStore } from './lib/store'
+import { ExerciseDetail } from './screens/ExerciseDetail'
+import { CustomExerciseEditor, Library } from './screens/Library'
 import { Onboarding } from './screens/Onboarding'
 import './styles.css'
 
@@ -18,6 +20,12 @@ function TabScreen({ tab }: { tab: Tab }) {
 
 function RouteScreen({ route }: { route: Route }) {
   switch (route.name) {
+    case 'exercise':
+      return <ExerciseDetail id={route.id} />
+    case 'library':
+      return <Library />
+    case 'customExercise':
+      return <CustomExerciseEditor id={route.id} />
     default:
       return null
   }
@@ -44,7 +52,9 @@ export default function App() {
   return (
     <div className="app">
       <TabScreen tab={tab} />
-      {top && <RouteScreen key={stack.length} route={top} />}
+      {stack.map((r, i) => (
+        <RouteScreen key={i + JSON.stringify(r)} route={r} />
+      ))}
       {!top && <TabBar />}
       <ToastHost />
       <ConfirmHost />
