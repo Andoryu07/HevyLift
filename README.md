@@ -12,7 +12,9 @@ Everything is stored on the device, so it works fully offline.
 - **Body graph** – front and back muscle map coloured by the rank of each muscle; tap a muscle to see what drives it. Muscle ranks feed an overall rank.
 - **Progress** – per-exercise charts (estimated 1RM, heaviest weight, volume, reps), personal records, strength standards table, history calendar, weekly charts, bodyweight log.
 - **XP & levels, weekly streaks and goals.**
-- **117 built-in exercises** plus your own custom exercises.
+- **117 built-in exercises** with pictogram icons, plus your own custom exercises.
+- **Form demos** – an animated figure shows every exercise, with the working muscles lit up, plus step-by-step cues and form tips (also one tap away during a workout).
+- **Virtual gym** – mark the equipment your gym has and the exercise list shows only what you can do there.
 - **Backup** – export/restore JSON, export workouts to CSV.
 
 ## Install on your phone
