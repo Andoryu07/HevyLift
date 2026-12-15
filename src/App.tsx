@@ -3,23 +3,34 @@ import { TabBar } from './components/TabBar'
 import { ConfirmHost, ToastHost } from './components/ui'
 import { useNav, type Route, type Tab } from './lib/nav'
 import { loadStore, useStore } from './lib/store'
+import { ActiveWorkout, MiniWorkout } from './screens/ActiveWorkout'
+import { RestWatcher } from './components/RestTimer'
+import { WorkoutTab } from './screens/WorkoutTab'
 import { ExerciseDetail } from './screens/ExerciseDetail'
 import { CustomExerciseEditor, Library } from './screens/Library'
 import { Onboarding } from './screens/Onboarding'
 import './styles.css'
 
-function TabScreen({ tab }: { tab: Tab }) {
-  return (
-    <div className="screen">
-      <div className="screen-title">
-        <h1>{tab[0].toUpperCase() + tab.slice(1)}</h1>
-      </div>
-    </div>
-  )
+function TabScreen({ tab, mini }: { tab: Tab; mini: boolean }) {
+  let body
+  switch (tab) {
+    case 'workout':
+      body = <WorkoutTab />
+      break
+    default:
+      body = (
+        <div className="screen-title">
+          <h1>{tab[0].toUpperCase() + tab.slice(1)}</h1>
+        </div>
+      )
+  }
+  return <div className={`screen ${mini ? 'with-mini' : ''}`}>{body}</div>
 }
 
 function RouteScreen({ route }: { route: Route }) {
   switch (route.name) {
+    case 'active':
+      return <ActiveWorkout />
     case 'exercise':
       return <ExerciseDetail id={route.id} />
     case 'library':
@@ -35,6 +46,7 @@ export default function App() {
   const [ready, setReady] = useState(false)
   const { tab, stack } = useNav()
   const onboarded = useStore((s) => s.settings.onboarded)
+  const hasActive = useStore((s) => !!s.active)
 
   useEffect(() => {
     loadStore().then(() => setReady(true))
@@ -51,11 +63,13 @@ export default function App() {
   const top = stack[stack.length - 1]
   return (
     <div className="app">
-      <TabScreen tab={tab} />
+      <TabScreen tab={tab} mini={hasActive} />
       {stack.map((r, i) => (
         <RouteScreen key={i + JSON.stringify(r)} route={r} />
       ))}
+      {!top && hasActive && <MiniWorkout />}
       {!top && <TabBar />}
+      <RestWatcher />
       <ToastHost />
       <ConfirmHost />
     </div>

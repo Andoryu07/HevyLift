@@ -661,3 +661,138 @@ textarea.input {
   background: var(--accent-grad);
   transition: width 0.4s ease;
 }
+
+/* ---- set table --------------------------------------------------------- */
+
+.exercise-card {
+  padding: 14px 12px;
+}
+
+.set-grid {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) 64px 56px 40px;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 2px;
+  border-radius: 10px;
+  transition: background 0.2s;
+}
+
+.set-grid.cols-1 {
+  grid-template-columns: 32px minmax(0, 1fr) 84px 40px;
+}
+
+.set-grid.no-done {
+  grid-template-columns: 32px minmax(0, 1fr) 64px 56px;
+}
+
+.set-grid.cols-1.no-done {
+  grid-template-columns: 32px minmax(0, 1fr) 84px;
+}
+
+.set-grid.head {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--faint);
+  letter-spacing: 0.06em;
+  text-align: center;
+  padding-bottom: 2px;
+}
+
+.set-grid.head > span:nth-child(2) {
+  text-align: left;
+}
+
+.set-grid.done {
+  background: rgba(61, 220, 151, 0.12);
+}
+
+.set-label {
+  height: 34px;
+  border-radius: 8px;
+  font-weight: 800;
+  font-size: 14px;
+  background: var(--card-2);
+}
+
+.set-label sup {
+  font-size: 9px;
+  color: var(--muted);
+  margin-left: 1px;
+}
+
+.prev {
+  text-align: left;
+  font-size: 13px;
+  color: var(--faint);
+  padding: 0 2px;
+  height: 34px;
+}
+
+.set-input {
+  width: 100%;
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: var(--card-2);
+  text-align: center;
+  font-weight: 700;
+  font-size: 15px;
+  outline: none;
+  padding: 0 4px;
+}
+
+.set-input:focus {
+  border-color: var(--accent);
+  background: var(--bg-2);
+}
+
+.set-input::placeholder {
+  color: var(--faint);
+  font-weight: 600;
+}
+
+.done .set-input {
+  background: transparent;
+}
+
+.check {
+  width: 36px;
+  height: 34px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  background: var(--card-2);
+  color: var(--faint);
+  justify-self: center;
+}
+
+.check.on {
+  background: var(--good);
+  color: #062417;
+}
+
+/* ---- rest timer -------------------------------------------------------- */
+
+.rest-bar {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(var(--safe-bottom) + 12px);
+  width: calc(100% - 24px);
+  max-width: 536px;
+  z-index: 75;
+  border-radius: 18px;
+  padding: 12px 14px;
+  background: var(--card-2);
+  border: 1px solid var(--line);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
+  overflow: hidden;
+}
+
+.rest-bar .fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: rgba(91, 140, 255, 0.16);
+  transition: width 1s linear;
+}

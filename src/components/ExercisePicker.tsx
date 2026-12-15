@@ -206,13 +206,10 @@ export function ExercisePicker({
       {multi && picked.length > 0 && (
         <div
           style={{
-            position: 'fixed',
-            left: '50%',
-            transform: 'translateX(-50%)',
+            position: 'sticky',
             bottom: 0,
-            width: '100%',
-            maxWidth: 560,
-            padding: '12px 16px calc(var(--safe-bottom) + 14px)',
+            margin: '-80px -16px 0',
+            padding: '24px 16px calc(var(--safe-bottom) + 14px)',
             background: 'linear-gradient(transparent, var(--bg-2) 30%)',
           }}
         >
