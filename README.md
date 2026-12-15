@@ -1,6 +1,78 @@
 # HevyLift
 
-A strength training tracker with workout logging, routines, strength ranks and a muscle body map.
-Runs fully offline on your phone as an installable app.
+A strength training tracker for your phone: log workouts, follow routines, climb strength ranks and watch your muscle map light up.
+Everything is stored on the device, so it works fully offline.
 
-Work in progress.
+## Features
+
+- **Workout logging** – sets with weight × reps, bodyweight (+/- load), reps-only, time and distance exercises; warm-up, drop and failure sets; RPE; notes; supersets; previous-session values shown inline; plate calculator.
+- **Rest timer** – starts when you tick a set, per-exercise durations, ±15 s, sound and vibration, keeps the screen awake.
+- **Routines & programs** – build your own, save any finished workout as a routine, or add a ready-made program (Full Body, 5×5, Upper/Lower, Push Pull Legs, Bodyweight).
+- **Strength ranks** – every ranked exercise is scored against strength standards for your bodyweight and sex. Nine tiers (Iron → Bronze → Silver → Gold → Platinum → Diamond → Champion → Titan → Olympian), each with divisions III, II and I.
+- **Body graph** – front and back muscle map coloured by the rank of each muscle; tap a muscle to see what drives it. Muscle ranks feed an overall rank.
+- **Progress** – per-exercise charts (estimated 1RM, heaviest weight, volume, reps), personal records, strength standards table, history calendar, weekly charts, bodyweight log.
+- **XP & levels, weekly streaks and goals.**
+- **117 built-in exercises** plus your own custom exercises.
+- **Backup** – export/restore JSON, export workouts to CSV.
+
+## Install on your phone
+
+### Option 1 – web app (recommended)
+
+1. Open **https://andoryu07.github.io/HevyLift/** on your phone.
+2. Android (Chrome): menu ⋮ → **Install app** / **Add to Home screen**.
+   iPhone (Safari): Share → **Add to Home Screen**.
+3. Open it once while online; after that it runs completely offline from the home screen.
+   New versions download in the background and the app offers to update.
+
+### Option 2 – Android APK
+
+Every push to `main` builds an APK (**Actions → Build Android app → Artifacts**).
+Pushing a tag such as `v0.1.0` also attaches the APK to a GitHub Release.
+
+Without signing secrets the APK is debug-signed with a key that changes between builds,
+so installing a newer build means uninstalling first – export a backup before you do.
+To get stable, updatable builds add these repository secrets:
+
+| Secret | Value |
+| --- | --- |
+| `ANDROID_KEYSTORE_BASE64` | your `.jks` keystore, base64 encoded |
+| `ANDROID_KEYSTORE_PASSWORD` | keystore password |
+| `ANDROID_KEY_ALIAS` | key alias |
+| `ANDROID_KEY_PASSWORD` | key password |
+
+Create a keystore with:
+
+```
+keytool -genkey -v -keystore hevylift.jks -keyalg RSA -keysize 2048 -validity 10000 -alias hevylift
+base64 -w0 hevylift.jks
+```
+
+## How ranks work
+
+For each set the app estimates a one-rep max (Epley) and divides it by your bodyweight, or – for bodyweight
+exercises – converts the set into bodyweight-rep equivalents. That value is placed on a scale from beginner
+to elite strength standards and turned into a score from 0 to 6. Scores map to tiers and divisions.
+
+A muscle takes the best score of the exercises that train it (secondary muscles get 75%).
+The overall rank is a weighted average over all muscles, so neglected muscles hold it back.
+
+## Development
+
+```
+npm install
+npm run dev        # http://localhost:5173
+npm run build      # production build in dist/
+npm run icons      # regenerate icons from public/icon.svg
+```
+
+Android project (needs JDK 21 and the Android SDK):
+
+```
+npm run build
+npx cap add android   # first time only
+npx cap sync android
+npx cap open android
+```
+
+Tech: React, TypeScript, Vite, vite-plugin-pwa (Workbox), IndexedDB, Capacitor.
