@@ -1041,3 +1041,85 @@ textarea.input {
   font-weight: 800;
   font-size: 12px;
 }
+
+/* ---- form guide -------------------------------------------------------- */
+
+.form-stage {
+  position: relative;
+  border-radius: 16px;
+  overflow: hidden;
+  background:
+    radial-gradient(80% 70% at 50% 35%, color-mix(in srgb, var(--glow) 22%, transparent), transparent 70%),
+    linear-gradient(180deg, #121520, #0c0e15);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  padding: 8px 8px 44px;
+}
+
+.form-controls {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  display: flex;
+  gap: 6px;
+}
+
+.form-controls .chip {
+  height: 28px;
+  font-size: 12px;
+  background: rgba(21, 24, 33, 0.8);
+}
+
+.form-muscles {
+  position: absolute;
+  right: 10px;
+  bottom: 12px;
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: 55%;
+}
+
+.form-steps,
+.form-tips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.form-steps li,
+.form-tips li {
+  display: flex;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.step-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 800;
+  flex-shrink: 0;
+  color: white;
+}
+
+.avatar-play {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  background: white;
+  color: #151821;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+}

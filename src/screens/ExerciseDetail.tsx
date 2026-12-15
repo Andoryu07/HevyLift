@@ -22,6 +22,7 @@ import { GYM_ITEM, isAvailable, requirementsFor } from '../data/gym'
 import { useActiveGym } from '../lib/store'
 import { EquipmentTile } from './Gyms'
 import { tierBg } from './Ranks'
+import { FormGuide } from '../components/FormGuide'
 
 const METRIC_COLOR: Record<string, string> = {
   e1rm: '#4d8fff',
@@ -202,6 +203,10 @@ export function ExerciseDetail({ id }: { id: string }) {
               <div className="small">{EQUIPMENT_LABELS[ex.equipment]}</div>
             </div>
           </div>
+        </div>
+
+        <div className="card">
+          <FormGuide ex={ex} />
         </div>
 
         <EquipmentNeeded ex={ex} />

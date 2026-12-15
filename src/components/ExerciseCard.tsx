@@ -5,6 +5,7 @@ import { push } from '../lib/nav'
 import { getExercise, newSet, previousSets, useStore } from '../lib/store'
 import type { SetEntry, SetKind, WorkoutExercise } from '../types'
 import { ExerciseAvatar } from './ExercisePicker'
+import { FormGuide } from './FormGuide'
 import { Icon } from './Icon'
 import { NumInput, TimeInput } from './inputs'
 import { Sheet } from './ui'
@@ -53,6 +54,7 @@ export function ExerciseCard({
   const [setMenuFor, setSetMenuFor] = useState<string | null>(null)
   const [showNotes, setShowNotes] = useState(!!we.notes)
   const [plates, setPlates] = useState(false)
+  const [howTo, setHowTo] = useState(false)
   const prev = previousSets(we.exerciseId, startedAt)
   const log = ex?.log ?? 'weight'
   const showDone = mode !== 'routine'
@@ -104,7 +106,14 @@ export function ExerciseCard({
   return (
     <div className="card exercise-card" style={supersetColor ? { boxShadow: `inset 3px 0 0 ${supersetColor}` } : undefined}>
       <div className="row" style={{ marginBottom: 10 }}>
-        {ex ? <ExerciseAvatar ex={ex} size={38} /> : null}
+        {ex ? (
+          <button onClick={() => setHowTo(true)} aria-label="How to do it" style={{ position: 'relative' }}>
+            <ExerciseAvatar ex={ex} size={38} />
+            <span className="avatar-play">
+              <Icon name="play" size={9} fill="currentColor" stroke={0} />
+            </span>
+          </button>
+        ) : null}
         <button className="grow" style={{ textAlign: 'left' }} onClick={() => ex && push({ name: 'exercise', id: ex.id })}>
           <div className="bold ellipsis" style={{ color: 'var(--accent)' }}>
             {ex?.name ?? 'Unknown exercise'}
@@ -200,6 +209,11 @@ export function ExerciseCard({
 
       <Sheet open={menu} onClose={() => setMenu(false)}>
         <h3>{ex?.name}</h3>
+        {ex && (
+          <button className="menu-item" onClick={() => (setHowTo(true), setMenu(false))}>
+            <Icon name="play" /> How to do it
+          </button>
+        )}
         <button className="menu-item" onClick={() => (setShowNotes(true), setMenu(false))}>
           <Icon name="note" /> Add note
         </button>
@@ -290,6 +304,15 @@ export function ExerciseCard({
             >
               <Icon name="trash" /> Delete set
             </button>
+          </>
+        )}
+      </Sheet>
+
+      <Sheet open={howTo} onClose={() => setHowTo(false)}>
+        {ex && howTo && (
+          <>
+            <h3>{ex.name}</h3>
+            <FormGuide ex={ex} compact />
           </>
         )}
       </Sheet>

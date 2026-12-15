@@ -20,6 +20,7 @@ const PATHS: Record<string, string> = {
   edit: 'M4 20h4L19 9l-4-4L4 16zM14 6l4 4',
   copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
   play: 'M7 5v14l12-7z',
+  pause: 'M8 5v14M16 5v14',
   flame: 'M12 22c4 0 7-3 7-7 0-4-3-6-4-10-2 2-3 4-3 6-1-1-2-2-2-4-3 3-5 5-5 8 0 4 3 7 7 7z',
   bolt: 'M13 2 4 14h7l-1 8 9-12h-7z',
   chart: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
