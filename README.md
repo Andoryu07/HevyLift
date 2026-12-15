@@ -52,12 +52,34 @@ base64 -w0 hevylift.jks
 
 ## How ranks work
 
-For each set the app estimates a one-rep max (Epley) and divides it by your bodyweight, or – for bodyweight
-exercises – converts the set into bodyweight-rep equivalents. That value is placed on a scale from beginner
-to elite strength standards and turned into a score from 0 to 6. Scores map to tiers and divisions.
+For each set the app estimates a one-rep max (Epley) or, for bodyweight exercises, converts the set into
+bodyweight-rep equivalents, and compares it with standards for your sex and the bodyweight you had that day.
+
+**Squat, bench press and deadlift** are calibrated on raw (unequipped) lifters aged 18+ from
+[OpenPowerlifting](https://www.openpowerlifting.org), a public-domain archive of powerlifting meet results
+(over a million lifters). For every percentile the script fits `1RM = a × bodyweight^b`, so standards scale
+smoothly with bodyweight:
+
+| Level | Meaning |
+| --- | --- |
+| Beginner / Novice | below the competitive range (42% / 67% of Intermediate) |
+| Intermediate | weakest 5% of competitors at your bodyweight |
+| Advanced | median competitor |
+| Elite | top 10% of competitors |
+| Top score | top 1% of competitors |
+
+Other weighted exercises are scaled from the closest of those three lifts with fixed ratios
+(e.g. overhead press ≈ 0.68 × bench press). Bodyweight and core exercises use simpler estimated standards.
+For the three competition lifts the app also shows what share of raw competitors at your bodyweight you out-lift.
 
 A muscle takes the best score of the exercises that train it (secondary muscles get 75%).
 The overall rank is a weighted average over all muscles, so neglected muscles hold it back.
+
+To rebuild the standards from a newer data dump:
+
+```
+python scripts/opl_standards.py openpowerlifting-latest.zip > src/data/oplStandards.json
+```
 
 ## Development
 
@@ -78,3 +100,7 @@ npx cap open android
 ```
 
 Tech: React, TypeScript, Vite, vite-plugin-pwa (Workbox), IndexedDB, Capacitor.
+
+## Credits
+
+Strength standards are derived from OpenPowerlifting data (openpowerlifting.org), which is in the public domain.
