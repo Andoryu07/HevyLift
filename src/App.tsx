@@ -14,6 +14,7 @@ import { MuscleDetail, RanksInfo, RanksTab } from './screens/Ranks'
 import { HomeTab } from './screens/Home'
 import { HistoryTab } from './screens/History'
 import { BodyweightPage, ProfileTab, SettingsPage } from './screens/Profile'
+import { GymEditor, GymList } from './screens/Gyms'
 import { ExerciseDetail } from './screens/ExerciseDetail'
 import { CustomExerciseEditor, Library } from './screens/Library'
 import { Onboarding } from './screens/Onboarding'
@@ -62,6 +63,10 @@ function RouteScreen({ route }: { route: Route }) {
       return <SettingsPage />
     case 'bodyweight':
       return <BodyweightPage />
+    case 'gyms':
+      return <GymList />
+    case 'gym':
+      return <GymEditor id={route.id} />
     case 'library':
       return <Library />
     case 'customExercise':

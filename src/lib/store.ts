@@ -3,6 +3,7 @@ import { EXERCISES } from '../data/exercises'
 import type {
   AppData,
   Exercise,
+  Gym,
   PersonalRecord,
   PRKind,
   Routine,
@@ -37,6 +38,7 @@ export function emptyData(): AppData {
     routines: [],
     customExercises: [],
     bodyweights: [],
+    gyms: [],
     active: null,
     rest: null,
   }
@@ -78,6 +80,7 @@ export function normalize(raw: Partial<AppData> | undefined | null): AppData {
     routines: Array.isArray(raw.routines) ? raw.routines : [],
     customExercises: Array.isArray(raw.customExercises) ? raw.customExercises : [],
     bodyweights: Array.isArray(raw.bodyweights) ? raw.bodyweights : [],
+    gyms: Array.isArray(raw.gyms) ? raw.gyms : [],
     active: raw.active ?? null,
     rest: raw.rest ?? null,
   }
@@ -419,6 +422,34 @@ export function saveCustomExercise(ex: Exercise) {
 
 export function deleteCustomExercise(id: string) {
   update((s) => ({ ...s, customExercises: s.customExercises.filter((e) => e.id !== id) }))
+}
+
+// ---- gyms -------------------------------------------------------------
+
+export function saveGym(g: Gym, makeActive = false) {
+  update((s) => {
+    const exists = s.gyms.some((x) => x.id === g.id)
+    const gyms = exists ? s.gyms.map((x) => (x.id === g.id ? g : x)) : [...s.gyms, g]
+    const activeGymId = makeActive || !s.settings.activeGymId ? g.id : s.settings.activeGymId
+    return { ...s, gyms, settings: { ...s.settings, activeGymId } }
+  })
+}
+
+export function deleteGym(id: string) {
+  update((s) => {
+    const gyms = s.gyms.filter((g) => g.id !== id)
+    const activeGymId = s.settings.activeGymId === id ? gyms[0]?.id : s.settings.activeGymId
+    return { ...s, gyms, settings: { ...s.settings, activeGymId } }
+  })
+}
+
+export function setActiveGym(id: string | undefined) {
+  setSettings({ activeGymId: id })
+}
+
+/** The active gym, if the user has set one up. */
+export function useActiveGym(): Gym | undefined {
+  return useStore((s) => s.gyms.find((g) => g.id === s.settings.activeGymId))
 }
 
 // ---- backup ------------------------------------------------------------

@@ -16,6 +16,7 @@ import {
   logBodyweight,
   replaceAll,
   setSettings,
+  useActiveGym,
   useStore,
 } from '../lib/store'
 import { useRanks } from './Ranks'
@@ -46,6 +47,7 @@ export function ProfileTab() {
   const lv = levelFromXp(totalXp(workouts))
   const fileRef = useRef<HTMLInputElement>(null)
   const offline = useOfflineReady()
+  const gym = useActiveGym()
 
   const totals = workouts.reduce(
     (t, w) => ({
@@ -140,6 +142,7 @@ export function ProfileTab() {
           value={`${+toUnit(settings.bodyweight, settings.unit).toFixed(1)} ${settings.unit}`}
           onClick={() => push({ name: 'bodyweight' })}
         />
+        <Row icon="home" label="My gym" value={gym?.name ?? 'Not set'} onClick={() => push({ name: 'gyms' })} />
         <Row icon="dumbbell" label="Exercises" onClick={() => push({ name: 'library' })} />
         <Row icon="trophy" label="How ranks work" onClick={() => push({ name: 'allRanks' })} />
         <Row icon="settings" label="Settings" onClick={() => push({ name: 'settings' })} />

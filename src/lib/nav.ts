@@ -16,6 +16,8 @@ export type Route =
   | { name: 'settings' }
   | { name: 'customExercise'; id?: string }
   | { name: 'library' }
+  | { name: 'gyms' }
+  | { name: 'gym'; id?: string }
 
 interface NavState {
   tab: Tab

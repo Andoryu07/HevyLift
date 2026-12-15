@@ -145,6 +145,15 @@ export interface Settings {
   weeklyGoal: number
   onboarded: boolean
   keepScreenOn: boolean
+  /** gym whose equipment filters the exercise list */
+  activeGymId?: string
+}
+
+export interface Gym {
+  id: string
+  name: string
+  /** ids from the gym equipment catalogue */
+  equipment: string[]
 }
 
 export interface AppData {
@@ -154,6 +163,7 @@ export interface AppData {
   routines: Routine[]
   customExercises: Exercise[]
   bodyweights: BodyweightEntry[]
+  gyms: Gym[]
   active: Workout | null
   rest: { endsAt: number; total: number } | null
 }
