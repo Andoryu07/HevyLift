@@ -6,6 +6,9 @@ import { loadStore, useStore } from './lib/store'
 import { ActiveWorkout, MiniWorkout } from './screens/ActiveWorkout'
 import { RestWatcher } from './components/RestTimer'
 import { WorkoutTab } from './screens/WorkoutTab'
+import { Summary } from './screens/Summary'
+import { EditWorkout, WorkoutDetail } from './screens/WorkoutDetail'
+import { RoutineEditor } from './screens/RoutineEditor'
 import { ExerciseDetail } from './screens/ExerciseDetail'
 import { CustomExerciseEditor, Library } from './screens/Library'
 import { Onboarding } from './screens/Onboarding'
@@ -31,6 +34,14 @@ function RouteScreen({ route }: { route: Route }) {
   switch (route.name) {
     case 'active':
       return <ActiveWorkout />
+    case 'summary':
+      return <Summary id={route.id} />
+    case 'workout':
+      return <WorkoutDetail id={route.id} />
+    case 'editWorkout':
+      return <EditWorkout id={route.id} />
+    case 'routine':
+      return <RoutineEditor id={route.id} />
     case 'exercise':
       return <ExerciseDetail id={route.id} />
     case 'library':
