@@ -10,6 +10,9 @@ import { Summary } from './screens/Summary'
 import { EditWorkout, WorkoutDetail } from './screens/WorkoutDetail'
 import { RoutineEditor } from './screens/RoutineEditor'
 import { MuscleDetail, RanksInfo, RanksTab } from './screens/Ranks'
+import { HomeTab } from './screens/Home'
+import { HistoryTab } from './screens/History'
+import { BodyweightPage, ProfileTab, SettingsPage } from './screens/Profile'
 import { ExerciseDetail } from './screens/ExerciseDetail'
 import { CustomExerciseEditor, Library } from './screens/Library'
 import { Onboarding } from './screens/Onboarding'
@@ -24,12 +27,14 @@ function TabScreen({ tab, mini }: { tab: Tab; mini: boolean }) {
     case 'ranks':
       body = <RanksTab />
       break
+    case 'history':
+      body = <HistoryTab />
+      break
+    case 'profile':
+      body = <ProfileTab />
+      break
     default:
-      body = (
-        <div className="screen-title">
-          <h1>{tab[0].toUpperCase() + tab.slice(1)}</h1>
-        </div>
-      )
+      body = <HomeTab />
   }
   return <div className={`screen ${mini ? 'with-mini' : ''}`}>{body}</div>
 }
@@ -52,6 +57,10 @@ function RouteScreen({ route }: { route: Route }) {
       return <MuscleDetail muscle={route.muscle} />
     case 'allRanks':
       return <RanksInfo />
+    case 'settings':
+      return <SettingsPage />
+    case 'bodyweight':
+      return <BodyweightPage />
     case 'library':
       return <Library />
     case 'customExercise':
