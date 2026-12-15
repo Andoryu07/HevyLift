@@ -100,8 +100,7 @@ p {
 
 @keyframes slide-in {
   from {
-    transform: translateX(24px);
-    opacity: 0;
+    transform: translateX(32px);
   }
 }
 
