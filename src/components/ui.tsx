@@ -27,9 +27,8 @@ export function TopBar({
 }
 
 export function Page({ children, className = '' }: { children: ReactNode; className?: string }) {
-  const ref = useRef<HTMLDivElement>(null)
   return (
-    <div className={`page ${className}`} ref={ref}>
+    <div className={`page ${className}`}>
       {children}
     </div>
   )

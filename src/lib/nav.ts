@@ -40,20 +40,29 @@ export function useNav(): NavState {
   )
 }
 
+/**
+ * Every pushed route and every open overlay owns one browser history entry,
+ * so the phone's back button closes the topmost one.
+ */
+type Entry = { kind: 'route' } | { kind: 'overlay'; close: () => void }
+const entries: Entry[] = []
+let ignorePops = 0
+
 export function setTab(tab: Tab) {
-  // Leaving the stack via the tab bar: unwind browser history entries we pushed.
-  const depth = nav.stack.length
+  const depth = entries.length
+  entries.length = 0
   set({ tab, stack: [] })
   if (depth) {
-    ignorePops += 1
+    ignorePops++
     history.go(-depth)
   }
   window.scrollTo(0, 0)
 }
 
 export function push(route: Route) {
+  entries.push({ kind: 'route' })
   set({ ...nav, stack: [...nav.stack, route] })
-  history.pushState({ depth: nav.stack.length }, '')
+  history.pushState({ n: entries.length }, '')
 }
 
 /** Replace the top of the stack (no new history entry). */
@@ -63,46 +72,31 @@ export function replace(route: Route) {
 }
 
 export function back() {
-  if (nav.stack.length) history.back()
+  if (entries.length) history.back()
 }
-
-let ignorePops = 0
 
 window.addEventListener('popstate', () => {
   if (ignorePops > 0) {
     ignorePops--
     return
   }
-  if (closeOverlay()) {
-    return
-  }
-  if (nav.stack.length) set({ ...nav, stack: nav.stack.slice(0, -1) })
+  const e = entries.pop()
+  if (!e) return
+  if (e.kind === 'overlay') e.close()
+  else set({ ...nav, stack: nav.stack.slice(0, -1) })
 })
 
-// ---- overlays (sheets, pickers) also close with the back button ---------
-
-const overlayClosers: (() => void)[] = []
-
 export function registerOverlay(close: () => void): () => void {
-  overlayClosers.push(close)
-  history.pushState({ overlay: true }, '')
-  let active = true
+  const entry: Entry = { kind: 'overlay', close }
+  entries.push(entry)
+  history.pushState({ n: entries.length }, '')
   return () => {
-    if (!active) return
-    active = false
-    const i = overlayClosers.indexOf(close)
-    if (i >= 0) {
-      overlayClosers.splice(i, 1)
-      // closed from the UI: drop the history entry we added
+    const i = entries.indexOf(entry)
+    if (i < 0) return // already closed by the back button
+    entries.splice(i, 1)
+    if (i === entries.length) {
       ignorePops++
       history.back()
     }
   }
-}
-
-function closeOverlay(): boolean {
-  const close = overlayClosers.pop()
-  if (!close) return false
-  close()
-  return true
 }

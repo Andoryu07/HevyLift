@@ -86,7 +86,7 @@ p {
 .page {
   position: fixed;
   inset: 0;
-  z-index: 30;
+  z-index: 70;
   background: var(--bg);
   overflow-y: auto;
   max-width: 560px;
@@ -548,7 +548,7 @@ textarea.input {
   position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, 0.6);
-  z-index: 60;
+  z-index: 90;
   animation: fade 0.15s ease-out;
 }
 
@@ -565,7 +565,7 @@ textarea.input {
   border-radius: 22px 22px 0 0;
   border-top: 1px solid var(--line);
   padding: 8px 16px calc(var(--safe-bottom) + 20px);
-  z-index: 61;
+  z-index: 91;
   animation: sheet-up 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
