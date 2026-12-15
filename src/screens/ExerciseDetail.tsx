@@ -8,10 +8,11 @@ import { EQUIPMENT_LABELS, MUSCLE_LABELS } from '../data/exercises'
 import { e1rm, fmtDate, fmtDuration, fmtNumber, setLoad, toUnit } from '../lib/calc'
 import { back, push } from '../lib/nav'
 import {
-  adjustedLevels,
   computeRanks,
   nextRankScore,
-  percentile,
+  competitorPercentile,
+  setValue,
+  standardsFor,
   rankFromScore,
   scoreToValue,
 } from '../lib/ranks'
@@ -32,6 +33,9 @@ const METRIC_COLOR: Record<string, string> = {
   duration: '#15a8b0',
   distance: '#a56cff',
 }
+
+const COMPETITION_LIFTS = ['squat', 'bench-press', 'deadlift', 'sumo-deadlift']
+const LEVEL_NOTES = ['', '', 'Weakest 5% of competitors', 'Median competitor', 'Top 10% of competitors']
 
 const LEVEL_NAMES = ['Beginner', 'Novice', 'Intermediate', 'Advanced', 'Elite']
 
@@ -129,8 +133,9 @@ export function ExerciseDetail({ id }: { id: string }) {
 
   const er = ranks.exercises.get(ex.id)
   const rank = er?.rank ?? rankFromScore(0)
-  const levels = adjustedLevels(ex, settings.sex)
   const bw = settings.bodyweight
+  const levels = standardsFor(ex, settings.sex, bw)
+  const pct = er ? competitorPercentile(ex, setValue(ex, er.bestSet, er.bodyweight), er.bodyweight, settings.sex) : null
 
   const points: Point[] = history
     .map((h) => ({ x: h.w.startedAt, y: sessionValue(ex, h.sets, h.w.bodyweight, metric) }))
@@ -154,8 +159,8 @@ export function ExerciseDetail({ id }: { id: string }) {
   const targetFor = (score: number): string => {
     if (!levels || !ex.standard) return ''
     const v = scoreToValue(score, levels)
-    if (ex.standard.kind === 'reps') return `${Math.ceil(v)} reps`
-    const kg = v * bw
+    if (levels.unit === 'reps') return `${Math.ceil(v)} reps`
+    const kg = v
     const load = ex.log === 'bodyweight' ? kg - bw * (ex.bwFactor ?? 1) : kg
     if (ex.log === 'bodyweight') return `${load >= 0 ? '+' : ''}${+toUnit(load, unit).toFixed(1)} ${unit} 1RM`
     return `${+toUnit(load, unit).toFixed(1)} ${unit} 1RM`
@@ -222,7 +227,10 @@ export function ExerciseDetail({ id }: { id: string }) {
                 </div>
                 {er ? (
                   <div className="small muted">
-                    Stronger than {Math.round(percentile(rank.score))}% of lifters · {rank.points} pts
+                    {pct !== null
+                      ? `Stronger than ${pct < 1 ? '<1' : pct > 99 ? '99+' : Math.round(pct)}% of raw powerlifters at your bodyweight · `
+                      : ''}
+                    {rank.points} pts
                   </div>
                 ) : (
                   <div className="small muted">Log a set to get ranked</div>
@@ -249,18 +257,31 @@ export function ExerciseDetail({ id }: { id: string }) {
             <div className="list">
               {LEVEL_NAMES.map((name, i) => {
                 const r = rankFromScore(i + 1)
+                const note = COMPETITION_LIFTS.includes(ex.id) ? LEVEL_NOTES[i] : ''
                 return (
                   <div key={name} className="list-item" style={{ padding: '10px 14px' }}>
                     <RankBadge rank={r} size={30} />
                     <div className="grow">
                       <div className="bold small">{name}</div>
-                      <div className="tiny muted">{r.label}</div>
+                      <div className="tiny muted">
+                        {r.label}
+                        {note && ` · ${note}`}
+                      </div>
                     </div>
                     <div className="bold small">{targetFor(i + 1)}</div>
                   </div>
                 )
               })}
             </div>
+            <p className="tiny faint" style={{ margin: '0 4px' }}>
+              {levels.base
+                ? `Calibrated on raw powerlifting results from OpenPowerlifting (public domain)${
+                    levels.base && !COMPETITION_LIFTS.includes(ex.id)
+                      ? `, scaled from the ${levels.base === 'bench' ? 'bench press' : levels.base}`
+                      : ''
+                  }.`
+                : 'Estimated standard; no competition data exists for this exercise.'}
+            </p>
           </>
         )}
 

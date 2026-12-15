@@ -8,7 +8,8 @@ import { ALL_MUSCLES, MUSCLE_LABELS } from '../data/exercises'
 import { fmtDate } from '../lib/calc'
 import { fmtSet } from '../lib/format'
 import { push } from '../lib/nav'
-import { TIERS, computeRanks, levelFromXp, percentile, rankFromScore, type Rank, type RankSummary } from '../lib/ranks'
+import { TIERS, computeRanks, levelFromXp, rankFromScore, scoreToValue, standardsFor, type Rank, type RankSummary } from '../lib/ranks'
+import { toUnit } from '../lib/calc'
 import { totalXp } from '../lib/stats'
 import { allExercises, getExercise, useStore } from '../lib/store'
 import type { Muscle } from '../types'
@@ -50,7 +51,7 @@ export function OverallCard({ ranks, compact = false }: { ranks: RankSummary; co
             <RankLabel rank={r} />
           </div>
           <div className="small muted">
-            {r.score > 0 ? `Top ${Math.max(0.1, 100 - percentile(r.score)).toFixed(r.score > 4.5 ? 1 : 0)}% · ${r.points} pts` : 'Finish a workout to get ranked'}
+            {r.score > 0 ? `${r.points} strength points` : 'Finish a workout to get ranked'}
           </div>
         </div>
       </div>
@@ -215,20 +216,41 @@ export function MuscleDetail({ muscle }: { muscle: Muscle }) {
 
 export function RanksInfo() {
   const ranks = useRanks()
+  const settings = useStore((s) => s.settings)
   const counts = TIERS.map((_, i) => [...ranks.exercises.values()].filter((e) => e.rank.tierIndex === i).length)
+  const big3 = (['squat', 'bench-press', 'deadlift'] as const).map((id) => {
+    const ex = getExercise(id)!
+    return { id, s: standardsFor(ex, settings.sex, settings.bodyweight)! }
+  })
+  const kg = (v: number) => Math.round(toUnit(v, settings.unit) / 2.5) * 2.5
   return (
     <Page>
       <TopBar title="How ranks work" />
       <div className="page-body col" style={{ gap: 14 }}>
         <p className="muted">
-          Each ranked exercise compares your best set (as an estimated one-rep max, or reps for bodyweight moves) with strength standards
-          for your bodyweight and sex. Muscles take the rank of the best exercise that trains them, and your overall rank averages all
-          muscles, so a balanced program climbs fastest.
+          Each ranked exercise compares your best set, as an estimated one-rep max (or reps for bodyweight moves), with strength standards
+          for your sex and the bodyweight you had that day. Muscles take the rank of the best exercise that trains them, and your overall
+          rank averages all muscles, so a balanced program climbs fastest.
         </p>
-        <p className="muted small">Every tier has three divisions: III → II → I. Olympian is the top.</p>
+        <div className="card small col" style={{ gap: 8 }}>
+          <div className="bold">Where the standards come from</div>
+          <div className="muted">
+            Squat, bench press and deadlift are calibrated on more than a million raw (unequipped) lifters aged 18+ from{' '}
+            <b style={{ color: 'var(--text)' }}>OpenPowerlifting</b>, a public-domain archive of powerlifting meet results. Intermediate
+            matches the weakest 5% of competitors at your bodyweight, Advanced the median competitor and Elite the top 10%.
+          </div>
+          <div className="muted">
+            Other weighted exercises are scaled from the closest of those three lifts. Bodyweight and core exercises use simpler estimated
+            standards.
+          </div>
+        </div>
+        <div className="section-title" style={{ marginTop: 6 }}>
+          1RM needed at {Math.round(toUnit(settings.bodyweight, settings.unit))} {settings.unit} · squat / bench / deadlift
+        </div>
         <div className="list">
           {TIERS.map((t, i) => {
             const r = rankFromScore(i === TIERS.length - 1 ? t.min : t.min + 0.0001)
+            const need = big3.map(({ s }) => kg(scoreToValue(t.min, s)))
             return (
               <div key={t.id} className="list-item">
                 <RankBadge rank={{ ...r, division: i === TIERS.length - 1 ? '' : 'I' }} size={44} />
@@ -236,13 +258,14 @@ export function RanksInfo() {
                   <div className="bold" style={{ color: t.color }}>
                     {t.name}
                   </div>
-                  <div className="small muted">Stronger than ~{Math.round(percentile(Math.max(0.3, t.min)))}% of lifters</div>
+                  <div className="small muted">{i === 0 ? 'Starting out' : `${need.join(' / ')} ${settings.unit}`}</div>
                 </div>
                 <span className="small muted">{counts[i] ? `${counts[i]} lifts` : ''}</span>
               </div>
             )
           })}
         </div>
+        <p className="tiny faint">Every tier has three divisions: III → II → I. Olympian is the top.</p>
       </div>
     </Page>
   )
