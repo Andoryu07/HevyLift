@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { TabBar } from './components/TabBar'
 import { ConfirmHost, ToastHost } from './components/ui'
 import { useNav, type Route, type Tab } from './lib/nav'
-import { loadStore } from './lib/store'
+import { loadStore, useStore } from './lib/store'
+import { Onboarding } from './screens/Onboarding'
 import './styles.css'
 
 function TabScreen({ tab }: { tab: Tab }) {
@@ -25,12 +26,19 @@ function RouteScreen({ route }: { route: Route }) {
 export default function App() {
   const [ready, setReady] = useState(false)
   const { tab, stack } = useNav()
+  const onboarded = useStore((s) => s.settings.onboarded)
 
   useEffect(() => {
     loadStore().then(() => setReady(true))
   }, [])
 
   if (!ready) return <div className="app" />
+  if (!onboarded)
+    return (
+      <div className="app">
+        <Onboarding />
+      </div>
+    )
 
   const top = stack[stack.length - 1]
   return (
