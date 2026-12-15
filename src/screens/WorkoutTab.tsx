@@ -5,7 +5,8 @@ import { PROGRAMS, type Program } from '../data/templates'
 import { fmtDate } from '../lib/calc'
 import { uid } from '../lib/id'
 import { push } from '../lib/nav'
-import { deleteRoutine, getExercise, getState, saveRoutine, startWorkout, useStore } from '../lib/store'
+import { isAvailable } from '../data/gym'
+import { deleteRoutine, getExercise, getState, saveRoutine, startWorkout, useActiveGym, useStore } from '../lib/store'
 import type { Routine } from '../types'
 
 export async function beginWorkout(routine?: Routine) {
@@ -36,6 +37,9 @@ function copyRoutine(r: Routine, name = r.name): Routine {
 }
 
 function RoutineCard({ r, onMenu }: { r: Routine; onMenu: () => void }) {
+  const gym = useActiveGym()
+  const have = gym ? new Set(gym.equipment) : null
+  const missing = have ? r.exercises.filter((e) => { const ex = getExercise(e.exerciseId); return ex && !isAvailable(ex, have) }).length : 0
   const lastDone = useStore((s) => {
     for (let i = s.workouts.length - 1; i >= 0; i--) if (s.workouts[i].routineId === r.id) return s.workouts[i].startedAt
     return 0
@@ -56,6 +60,11 @@ function RoutineCard({ r, onMenu }: { r: Routine; onMenu: () => void }) {
           <Icon name="more" size={26} stroke={3} />
         </button>
       </div>
+      {missing > 0 && gym && (
+        <div className="small" style={{ color: 'var(--warn)' }}>
+          ⚠ {missing} exercise{missing > 1 ? 's' : ''} need equipment not at {gym.name}
+        </div>
+      )}
       <div className="small muted" style={{ lineHeight: 1.5 }}>
         {r.exercises
           .map((e) => getExercise(e.exerciseId)?.name)
@@ -89,6 +98,8 @@ export function WorkoutTab() {
           <Icon name="search" />
         </button>
       </div>
+
+      <GymChip />
 
       <button className="btn primary block" style={{ height: 56 }} onClick={() => (active ? push({ name: 'active' }) : beginWorkout())}>
         <Icon name={active ? 'play' : 'plus'} /> {active ? 'Resume workout' : 'Start empty workout'}
@@ -182,5 +193,18 @@ export function WorkoutTab() {
         )}
       </Sheet>
     </>
+  )
+}
+
+function GymChip() {
+  const gym = useActiveGym()
+  return (
+    <button className={`gym-toggle ${gym ? 'on' : ''}`} style={{ marginBottom: 12 }} onClick={() => push({ name: 'gyms' })}>
+      <Icon name="home" size={16} />
+      <span className="grow ellipsis" style={{ textAlign: 'left' }}>
+        {gym ? `Training at ${gym.name} · ${gym.equipment.length} items` : 'Set up your gym to see only exercises you can do'}
+      </span>
+      <Icon name="chevron" size={16} />
+    </button>
   )
 }

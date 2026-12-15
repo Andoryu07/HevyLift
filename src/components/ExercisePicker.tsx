@@ -4,7 +4,8 @@ import { POSES, poseFor } from '../data/exerciseIcons'
 import { groupOfMuscle } from '../data/muscleGroups'
 import { Pictogram } from './Pictogram'
 import { push } from '../lib/nav'
-import { allExercises, useStore } from '../lib/store'
+import { isAvailable } from '../data/gym'
+import { allExercises, useActiveGym, useStore } from '../lib/store'
 import type { Equipment, Exercise, Muscle } from '../types'
 import { Icon } from './Icon'
 import { Sheet } from './ui'
@@ -33,6 +34,9 @@ export function useExerciseSearch() {
   const [query, setQuery] = useState('')
   const [muscle, setMuscle] = useState<Muscle | null>(null)
   const [equipment, setEquipment] = useState<Equipment | null>(null)
+  const gym = useActiveGym()
+  const [gymOnly, setGymOnly] = useState(true)
+  const gymSet = useMemo(() => (gym && gymOnly ? new Set(gym.equipment) : null), [gym, gymOnly])
 
   const usage = useMemo(() => {
     const count = new Map<string, number>()
@@ -50,10 +54,11 @@ export function useExerciseSearch() {
     const words = q.split(/\s+/).filter(Boolean)
     return allExercises()
       .filter((e) => (!muscle || e.primary.includes(muscle) || e.secondary.includes(muscle)) && (!equipment || e.equipment === equipment))
+      .filter((e) => !gymSet || isAvailable(e, gymSet))
       .filter((e) => words.every((w) => `${e.name} ${e.primary.join(' ')} ${e.equipment}`.toLowerCase().includes(w)))
       .sort((a, b) => a.name.localeCompare(b.name))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query, muscle, equipment, custom])
+  }, [query, muscle, equipment, custom, gymSet])
 
   const recent = useMemo(
     () =>
@@ -65,12 +70,21 @@ export function useExerciseSearch() {
     [usage, list],
   )
 
-  return { query, setQuery, muscle, setMuscle, equipment, setEquipment, list, recent, usage }
+  return { query, setQuery, muscle, setMuscle, equipment, setEquipment, list, recent, usage, gym, gymOnly, setGymOnly }
 }
 
 export function ExerciseFilters({ s }: { s: ReturnType<typeof useExerciseSearch> }) {
   return (
     <div className="col" style={{ gap: 10 }}>
+      {s.gym && (
+        <button className={`gym-toggle ${s.gymOnly ? 'on' : ''}`} onClick={() => s.setGymOnly(!s.gymOnly)}>
+          <Icon name="home" size={16} />
+          <span className="grow ellipsis" style={{ textAlign: 'left' }}>
+            {s.gymOnly ? `Only equipment at ${s.gym.name}` : `Showing all exercises`}
+          </span>
+          <span className={`switch ${s.gymOnly ? 'on' : ''}`} />
+        </button>
+      )}
       <div className="search">
         <Icon name="search" size={20} />
         <input className="input" placeholder="Search exercises" value={s.query} onChange={(e) => s.setQuery(e.target.value)} />

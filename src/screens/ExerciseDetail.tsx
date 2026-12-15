@@ -18,6 +18,9 @@ import {
 import { deleteCustomExercise, getExercise, useStore } from '../lib/store'
 import type { Exercise, SetEntry, Unit } from '../types'
 import { fmtSet } from '../lib/format'
+import { GYM_ITEM, isAvailable, requirementsFor } from '../data/gym'
+import { useActiveGym } from '../lib/store'
+import { EquipmentTile } from './Gyms'
 
 const LEVEL_NAMES = ['Beginner', 'Novice', 'Intermediate', 'Advanced', 'Elite']
 
@@ -191,6 +194,8 @@ export function ExerciseDetail({ id }: { id: string }) {
           </div>
         </div>
 
+        <EquipmentNeeded ex={ex} />
+
         {levels && (
           <div className="card hero col" style={{ gap: 12 }}>
             <div className="row">
@@ -317,5 +322,46 @@ export function ExerciseDetail({ id }: { id: string }) {
         )}
       </div>
     </Page>
+  )
+}
+
+function EquipmentNeeded({ ex }: { ex: Exercise }) {
+  const gym = useActiveGym()
+  const req = requirementsFor(ex)
+  const have = gym ? new Set(gym.equipment) : null
+  const ok = !have || isAvailable(ex, have)
+  return (
+    <div className="card col" style={{ gap: 10 }}>
+      <div className="row">
+        <div className="tiny muted bold grow">EQUIPMENT NEEDED</div>
+        {gym && (
+          <span className="badge" style={ok ? { background: 'rgba(31,174,116,0.18)', color: '#5ee0a8' } : { background: 'rgba(255,93,108,0.16)', color: 'var(--bad)' }}>
+            {ok ? `Available at ${gym.name}` : `Not at ${gym.name}`}
+          </span>
+        )}
+      </div>
+      {req.length === 0 ? (
+        <div className="small muted">None – bodyweight only.</div>
+      ) : (
+        req.map((group, i) => (
+          <div key={i} className="row" style={{ flexWrap: 'wrap', gap: 10 }}>
+            {group.map((id, j) => {
+              const item = GYM_ITEM[id]
+              if (!item) return null
+              const on = !have || have.has(id)
+              return (
+                <div key={id} className="row" style={{ gap: 8 }}>
+                  {j > 0 && <span className="tiny faint">or</span>}
+                  <EquipmentTile item={item} on={on} size={34} />
+                  <span className="small" style={{ color: on ? 'var(--text)' : 'var(--faint)' }}>
+                    {item.name}
+                  </span>
+                </div>
+              )
+            })}
+          </div>
+        ))
+      )}
+    </div>
   )
 }

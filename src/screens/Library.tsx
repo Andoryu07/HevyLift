@@ -3,6 +3,9 @@ import { ExerciseFilters, ExerciseRow, useExerciseSearch } from '../components/E
 import { Page, TopBar, toast } from '../components/ui'
 import { ALL_MUSCLES, EQUIPMENT_LABELS, MUSCLE_LABELS } from '../data/exercises'
 import { uid } from '../lib/id'
+import { POSES, type Pose } from '../data/exerciseIcons'
+import { groupOfMuscle } from '../data/muscleGroups'
+import { Pictogram } from '../components/Pictogram'
 import { back, push } from '../lib/nav'
 import { getExercise, saveCustomExercise } from '../lib/store'
 import type { Equipment, Exercise, LogType, Muscle } from '../types'
@@ -52,7 +55,9 @@ export function CustomExerciseEditor({ id }: { id?: string }) {
   const [log, setLog] = useState<LogType>(existing?.log ?? 'weight')
   const [primary, setPrimary] = useState<Muscle[]>(existing?.primary ?? [])
   const [secondary, setSecondary] = useState<Muscle[]>(existing?.secondary ?? [])
+  const [icon, setIcon] = useState<string | undefined>(existing?.icon)
 
+  const g = groupOfMuscle(primary[0])
   const toggle = (list: Muscle[], set: (m: Muscle[]) => void, m: Muscle) =>
     set(list.includes(m) ? list.filter((x) => x !== m) : [...list, m])
 
@@ -71,6 +76,7 @@ export function CustomExerciseEditor({ id }: { id?: string }) {
           : 'upper',
       bwFactor: log === 'bodyweight' ? 1 : undefined,
       custom: true,
+      icon,
     }
     saveCustomExercise(ex)
     toast(existing ? 'Exercise updated' : 'Exercise created')
@@ -84,6 +90,22 @@ export function CustomExerciseEditor({ id }: { id?: string }) {
         <div className="field">
           <label>Name</label>
           <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Landmine Press" autoFocus />
+        </div>
+        <div className="field">
+          <label>Icon</label>
+          <div className="icon-grid">
+            {(Object.keys(POSES) as Pose[]).map((k) => (
+              <button
+                key={k}
+                className={`icon-pick ${icon === k ? 'on' : ''}`}
+                style={icon === k ? { background: `linear-gradient(145deg, ${g.color}, ${g.deep})` } : undefined}
+                onClick={() => setIcon(k)}
+                aria-label={k}
+              >
+                <Pictogram shapes={POSES[k]} size={30} color={icon === k ? '#fff' : '#8d94a6'} />
+              </button>
+            ))}
+          </div>
         </div>
         <div className="field">
           <label>Equipment</label>
