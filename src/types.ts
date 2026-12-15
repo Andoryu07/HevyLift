@@ -95,6 +95,15 @@ export interface Workout {
   /** kg, captured when the workout was finished */
   bodyweight: number
   xp?: number
+  prs?: PersonalRecord[]
+}
+
+export type PRKind = 'e1rm' | 'weight' | 'volume' | 'reps' | 'duration' | 'distance'
+
+export interface PersonalRecord {
+  exerciseId: string
+  kind: PRKind
+  value: number
 }
 
 export interface RoutineExercise {
@@ -144,4 +153,5 @@ export interface AppData {
   customExercises: Exercise[]
   bodyweights: BodyweightEntry[]
   active: Workout | null
+  rest: { endsAt: number; total: number } | null
 }
