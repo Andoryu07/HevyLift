@@ -33,3 +33,13 @@ export function useUpdateAvailable(): (() => void) | null {
     () => (updateReady ? applyUpdate : null),
   )
 }
+
+/** Android hardware back button: close the top screen, or leave the app at the root. */
+export async function setupNativeApp() {
+  if (!isNativeApp) return
+  const { App } = await import('@capacitor/app')
+  App.addListener('backButton', ({ canGoBack }) => {
+    if (canGoBack) window.history.back()
+    else App.exitApp()
+  })
+}

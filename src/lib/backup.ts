@@ -1,4 +1,5 @@
 import type { AppData } from '../types'
+import { isNativeApp } from './pwa'
 import { getExercise, normalize } from './store'
 
 function stamp(): string {
@@ -7,6 +8,15 @@ function stamp(): string {
 
 /** Saves a file: share sheet where supported (phones), otherwise a download. */
 export async function saveFile(name: string, content: string, type: string): Promise<void> {
+  if (isNativeApp) {
+    // Android app: write to the cache folder and hand it to the system share sheet
+    // (save to Files, Drive, e-mail, ...).
+    const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem')
+    const { Share } = await import('@capacitor/share')
+    const res = await Filesystem.writeFile({ path: name, data: content, directory: Directory.Cache, encoding: Encoding.UTF8 })
+    await Share.share({ title: name, url: res.uri, dialogTitle: name })
+    return
+  }
   const blob = new Blob([content], { type })
   const file = new File([blob], name, { type })
   const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean }
