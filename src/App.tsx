@@ -3,6 +3,7 @@ import { TabBar } from './components/TabBar'
 import { ConfirmHost, ToastHost } from './components/ui'
 import { useNav, type Route, type Tab } from './lib/nav'
 import { loadStore, useStore } from './lib/store'
+import { useUpdateAvailable } from './lib/pwa'
 import { ActiveWorkout, MiniWorkout } from './screens/ActiveWorkout'
 import { RestWatcher } from './components/RestTimer'
 import { WorkoutTab } from './screens/WorkoutTab'
@@ -75,6 +76,7 @@ export default function App() {
   const { tab, stack } = useNav()
   const onboarded = useStore((s) => s.settings.onboarded)
   const hasActive = useStore((s) => !!s.active)
+  const update = useUpdateAvailable()
 
   useEffect(() => {
     loadStore().then(() => setReady(true))
@@ -98,6 +100,11 @@ export default function App() {
       {!top && hasActive && <MiniWorkout />}
       {!top && <TabBar />}
       <RestWatcher />
+      {update && !hasActive && (
+        <button className="toast" style={{ cursor: 'pointer' }} onClick={update}>
+          A new version is ready · <b style={{ color: 'var(--accent)' }}>Update</b>
+        </button>
+      )}
       <ToastHost />
       <ConfirmHost />
     </div>
