@@ -31,7 +31,7 @@ jobs:
       - name: Create Android project
         run: |
           npx cap add android
-          npx --yes @capacitor/assets generate --android \
+          npx --yes @capacitor/assets@4.0.0 generate --android \
             --iconBackgroundColor '#08090d' --iconBackgroundColorDark '#08090d' \
             --splashBackgroundColor '#08090d' --splashBackgroundColorDark '#08090d'
           npx cap sync android
