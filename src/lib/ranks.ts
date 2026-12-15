@@ -1,5 +1,6 @@
 import { ALL_MUSCLES } from '../data/exercises'
-import type { Exercise, Muscle, SetEntry, Sex, Standard, Workout } from '../types'
+import OPL from '../data/oplStandards.json'
+import type { Exercise, Muscle, SetEntry, Sex, Workout } from '../types'
 import { e1rm } from './calc'
 
 /**
@@ -75,29 +76,104 @@ export function nextRankScore(score: number): number | null {
   return r.tier.min + (d + 1) * span
 }
 
-/** Rough share of gym-goers below this score. */
-export function percentile(score: number): number {
-  if (score <= 0) return 0
-  const p = 100 / (1 + Math.exp(-(score - 2.7) * 1.7))
-  return Math.min(99.9, Math.max(1, p))
+// ---- strength standards ------------------------------------------------
+//
+// Squat, bench press and deadlift standards come from the OpenPowerlifting archive
+// (public domain): raw lifters aged 18+, fitted as  kg = a * bodyweight^b  for each
+// percentile (see scripts/opl_standards.py). Levels are anchored to competitors:
+//   intermediate = 5th percentile, advanced = median, elite = 90th, score cap = 99th.
+// Beginner and novice sit below the competitive range.
+// Every other weighted lift is scaled from the closest base lift by a fixed ratio.
+// Bodyweight-rep and core exercises keep simple rep / ratio standards.
+
+type BaseLift = 'squat' | 'bench' | 'deadlift'
+
+const OPL_DATA = OPL as unknown as {
+  percentiles: number[]
+  sex: Record<'M' | 'F', Record<BaseLift, { a: number[]; b: number[]; bodyweightRange: [number, number] }>>
+}
+
+/** Male elite ratios the per-exercise ratios were written against. */
+const BASE_ELITE: Record<BaseLift, number> = { squat: 2.75, bench: 2.0, deadlift: 3.25 }
+const ANCHOR = { intermediate: 5, advanced: 50, elite: 90, max: 99 }
+const NOVICE_SHARE = 0.67
+const BEGINNER_SHARE = 0.42
+
+const BASE_OVERRIDE: Record<string, BaseLift> = {
+  deadlift: 'deadlift',
+  'sumo-deadlift': 'deadlift',
+  'trap-bar-deadlift': 'deadlift',
+  'rack-pull': 'deadlift',
+  squat: 'squat',
+  'bench-press': 'bench',
+}
+
+/** Exercises whose numbers come straight from competition data. */
+const DIRECT: Record<string, BaseLift> = {
+  squat: 'squat',
+  'bench-press': 'bench',
+  deadlift: 'deadlift',
+  'sumo-deadlift': 'deadlift',
 }
 
 const FEMALE_RATIO: Record<Exercise['region'], number> = { upper: 0.58, lower: 0.72, core: 0.8 }
 const FEMALE_REPS: Record<Exercise['region'], number> = { upper: 0.45, lower: 0.75, core: 0.85 }
 
-export function adjustedLevels(ex: Exercise, sex: Sex): Standard['levels'] | null {
-  if (!ex.standard) return null
-  if (sex === 'male') return ex.standard.levels
-  const f = ex.standard.kind === 'ratio' ? FEMALE_RATIO[ex.region] : FEMALE_REPS[ex.region]
-  return ex.standard.levels.map((l) => l * f) as Standard['levels']
+export function baseLiftFor(ex: Exercise): BaseLift | null {
+  if (!ex.standard || ex.standard.kind !== 'ratio' || ex.region === 'core') return null
+  if (BASE_OVERRIDE[ex.id]) return BASE_OVERRIDE[ex.id]
+  if (ex.region === 'upper') return 'bench'
+  return ex.primary.includes('hamstrings') || ex.primary.includes('lower_back') ? 'deadlift' : 'squat'
 }
 
-/** The raw value compared against standards: 1RM/bodyweight ratio or bodyweight-rep equivalent. */
+/** 1RM (kg) at a competitor percentile for a sex and bodyweight. */
+function oplKg(lift: BaseLift, sex: Sex, pct: number, bodyweight: number): number {
+  const d = OPL_DATA.sex[sex === 'male' ? 'M' : 'F'][lift]
+  const i = OPL_DATA.percentiles.indexOf(pct)
+  const bw = Math.min(170, Math.max(40, bodyweight))
+  return d.a[i] * Math.pow(bw, d.b[i])
+}
+
+export interface Standards {
+  unit: 'kg' | 'reps'
+  /** beginner, novice, intermediate, advanced, elite */
+  levels: [number, number, number, number, number]
+  /** value at the top score */
+  max: number
+  base: BaseLift | null
+}
+
+export function standardsFor(ex: Exercise, sex: Sex, bodyweight: number): Standards | null {
+  if (!ex.standard || bodyweight <= 0) return null
+  const elite = ex.standard.levels[4]
+  if (ex.standard.kind === 'reps') {
+    const f = sex === 'male' ? 1 : FEMALE_REPS[ex.region]
+    const levels = ex.standard.levels.map((l) => l * f) as Standards['levels']
+    return { unit: 'reps', levels, max: levels[4] + (levels[4] - levels[3]), base: null }
+  }
+  const base = baseLiftFor(ex)
+  if (!base) {
+    const f = sex === 'male' ? 1 : FEMALE_RATIO[ex.region]
+    const levels = ex.standard.levels.map((l) => l * f * bodyweight) as Standards['levels']
+    return { unit: 'kg', levels, max: levels[4] + (levels[4] - levels[3]), base: null }
+  }
+  const factor = elite / BASE_ELITE[base]
+  const kg = (p: number) => factor * oplKg(base, sex, p, bodyweight)
+  const intermediate = kg(ANCHOR.intermediate)
+  return {
+    unit: 'kg',
+    levels: [intermediate * BEGINNER_SHARE, intermediate * NOVICE_SHARE, intermediate, kg(ANCHOR.advanced), kg(ANCHOR.elite)],
+    max: kg(ANCHOR.max),
+    base,
+  }
+}
+
+/** The value compared against standards: estimated 1RM in kg, or bodyweight-rep equivalent. */
 export function setValue(ex: Exercise, set: SetEntry, bodyweight: number): number {
   if (!ex.standard || !set.done || set.kind === 'warmup' || !set.reps || bodyweight <= 0) return 0
   if (ex.standard.kind === 'ratio') {
     const load = ex.log === 'bodyweight' ? bodyweight * (ex.bwFactor ?? 1) + (set.weight ?? 0) : set.weight ?? 0
-    return e1rm(load, set.reps) / bodyweight
+    return e1rm(load, set.reps)
   }
   const base = bodyweight * (ex.bwFactor ?? 1)
   const load = base + (set.weight ?? 0)
@@ -108,32 +184,49 @@ export function setValue(ex: Exercise, set: SetEntry, bodyweight: number): numbe
   return Math.max(0, (est / base - 1) * 30)
 }
 
-export function valueToScore(value: number, levels: Standard['levels']): number {
+export function valueToScore(value: number, s: Standards): number {
   if (value <= 0) return 0
-  const pts = [0, ...levels]
+  const pts = [0, ...s.levels]
   for (let i = 1; i < pts.length; i++) {
     if (value < pts[i]) return i - 1 + (value - pts[i - 1]) / (pts[i] - pts[i - 1])
   }
-  const step = levels[4] - levels[3]
-  return Math.min(MAX_SCORE, 5 + (value - levels[4]) / (step || 1))
+  const top = s.max - s.levels[4]
+  return Math.min(MAX_SCORE, 5 + (value - s.levels[4]) / (top || 1))
 }
 
 export function setScore(ex: Exercise, set: SetEntry, bodyweight: number, sex: Sex): number {
-  const levels = adjustedLevels(ex, sex)
-  if (!levels) return 0
-  return valueToScore(setValue(ex, set, bodyweight), levels)
+  const s = standardsFor(ex, sex, bodyweight)
+  if (!s) return 0
+  return valueToScore(setValue(ex, set, bodyweight), s)
 }
 
 /** Value needed to reach a target score, inverse of valueToScore. */
-export function scoreToValue(score: number, levels: Standard['levels']): number {
-  const pts = [0, ...levels]
-  if (score <= 5) {
+export function scoreToValue(score: number, s: Standards): number {
+  const pts = [0, ...s.levels]
+  if (score < 5) {
     const i = Math.floor(score)
-    if (i >= 5) return levels[4]
     return pts[i] + (score - i) * (pts[i + 1] - pts[i])
   }
-  return levels[4] + (score - 5) * (levels[4] - levels[3])
+  return s.levels[4] + (Math.min(score, MAX_SCORE) - 5) * (s.max - s.levels[4])
 }
+
+/**
+ * Share of raw powerlifting competitors of the same sex and bodyweight that this
+ * 1RM beats. Only for the competition lifts; null for everything else.
+ */
+export function competitorPercentile(ex: Exercise, kg: number, bodyweight: number, sex: Sex): number | null {
+  const lift = DIRECT[ex.id]
+  if (!lift || kg <= 0) return null
+  const P = OPL_DATA.percentiles
+  const vals = P.map((p) => oplKg(lift, sex, p, bodyweight))
+  if (kg <= vals[0]) return Math.max(0, (kg / vals[0]) * P[0])
+  for (let i = 1; i < P.length; i++) {
+    if (kg < vals[i]) return P[i - 1] + ((kg - vals[i - 1]) / (vals[i] - vals[i - 1])) * (P[i] - P[i - 1])
+  }
+  return 99.5
+}
+
+export const STANDARDS_SOURCE = 'OpenPowerlifting'
 
 export interface ExerciseRank {
   exerciseId: string
