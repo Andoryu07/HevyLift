@@ -1,5 +1,8 @@
 import { useMemo, useState } from 'react'
 import { ALL_MUSCLES, EQUIPMENT_LABELS, MUSCLE_LABELS } from '../data/exercises'
+import { POSES, poseFor } from '../data/exerciseIcons'
+import { groupOfMuscle } from '../data/muscleGroups'
+import { Pictogram } from './Pictogram'
 import { push } from '../lib/nav'
 import { allExercises, useStore } from '../lib/store'
 import type { Equipment, Exercise, Muscle } from '../types'
@@ -7,31 +10,19 @@ import { Icon } from './Icon'
 import { Sheet } from './ui'
 
 export function ExerciseAvatar({ ex, size = 40 }: { ex: Exercise; size?: number }) {
-  const m = ex.primary[0]
-  const hue = m ? (ALL_MUSCLES.indexOf(m) * 37) % 360 : 220
+  const g = groupOfMuscle(ex.primary[0])
   return (
     <div
+      className="ex-avatar"
       style={{
         width: size,
         height: size,
         borderRadius: size * 0.3,
-        flexShrink: 0,
-        display: 'grid',
-        placeItems: 'center',
-        background: `linear-gradient(135deg, hsl(${hue} 60% 28%), hsl(${(hue + 40) % 360} 55% 18%))`,
-        color: `hsl(${hue} 90% 82%)`,
-        fontWeight: 800,
-        fontSize: size * 0.36,
+        background: `linear-gradient(145deg, ${g.color}, ${g.deep})`,
+        boxShadow: `0 4px 14px ${g.color}33, inset 0 1px 0 rgba(255,255,255,0.25)`,
       }}
     >
-      {ex.name
-        .replace(/\(.*\)/, '')
-        .split(/\s+/)
-        .filter(Boolean)
-        .slice(0, 2)
-        .map((w) => w[0])
-        .join('')
-        .toUpperCase()}
+      <Pictogram shapes={POSES[poseFor(ex)]} size={size * 0.78} color="#fff" />
     </div>
   )
 }

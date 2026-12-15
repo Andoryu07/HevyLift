@@ -795,3 +795,9 @@ textarea.input {
   background: rgba(91, 140, 255, 0.16);
   transition: width 1s linear;
 }
+
+.ex-avatar {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+}

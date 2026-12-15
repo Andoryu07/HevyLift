@@ -57,6 +57,8 @@ export interface Exercise {
   bwFactor?: number
   standard?: Standard
   custom?: boolean
+  /** pictogram key, for custom exercises */
+  icon?: string
 }
 
 export type SetKind = 'normal' | 'warmup' | 'drop' | 'failure'
