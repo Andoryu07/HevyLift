@@ -378,13 +378,28 @@ export function FormAnimation({
 }
 
 /** Static frame, for galleries and thumbnails. */
-export function FormFrame({ anim, frame = 0, highlight = {}, height = 120 }: { anim: FormAnim; frame?: number; highlight?: Partial<Record<Segment, string>>; height?: number }) {
+export function FormFrame({
+  anim,
+  frame = 0,
+  between,
+  highlight = {},
+  height = 120,
+}: {
+  anim: FormAnim
+  frame?: number
+  /** 0..1 position between keyframes `frame` and `frame + 1` */
+  between?: number
+  highlight?: Partial<Record<Segment, string>>
+  height?: number
+}) {
   const keys = anim.frames.map(keyframe)
   const f = frameFor(keys, anim)
   const k = keys[Math.min(frame, keys.length - 1)]
+  const next = keys[(frame + 1) % keys.length]
+  const j = between !== undefined ? jointsAt(k, next, between) : jointsOf(k)
   return (
     <svg viewBox={f.box} style={{ width: '100%', height, display: 'block' }}>
-      <Figure j={jointsOf(k)} view={k.view} props={anim.props ?? []} hi={highlight} floor={anim.floor ?? true} cx={f.cx} />
+      <Figure j={j} view={k.view} props={anim.props ?? []} hi={highlight} floor={anim.floor ?? true} cx={f.cx} />
     </svg>
   )
 }
