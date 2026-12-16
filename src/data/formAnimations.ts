@@ -76,8 +76,8 @@ export const ANIMS: Record<string, AnimDef> = {
   // ---- squats & lunges ------------------------------------------------------
   squat: {
     frames: [
-      S({ torso: 4, bar: SH(-5, -10), hand: SH(-4, -7) }),
-      S({ hip: [70, 141], torso: 40, bar: SH(-5, -10), hand: SH(-4, -7) }),
+      S({ torso: 4, bar: SH(-5, -10), hand: SH(-4, -7), elbow: -1 }),
+      S({ hip: [70, 141], torso: 40, bar: SH(-5, -10), hand: SH(-4, -7), elbow: -1 }),
     ],
     load: 'bb',
     plate: 13,
@@ -85,8 +85,8 @@ export const ANIMS: Record<string, AnimDef> = {
   },
   frontsquat: {
     frames: [
-      S({ torso: 2, bar: SH(-3, 12), hand: SH(2, 9), elbow: -1 }),
-      S({ hip: [79, 142], torso: 16, bar: SH(-3, 12), hand: SH(2, 9), elbow: -1 }),
+      S({ torso: 2, bar: SH(-3, 12), hand: SH(12, 5), elbow: 1 }),
+      S({ hip: [79, 142], torso: 16, bar: SH(-3, 12), hand: SH(12, 5), elbow: 1 }),
     ],
     load: 'bb',
     plate: 12,
@@ -169,14 +169,15 @@ export const ANIMS: Record<string, AnimDef> = {
     times: LIFT_UP,
   },
   legcurl: {
+    // face-down: head on the right, legs to the left, heels curl towards the glutes
     frames: [
-      S({ hip: [100, 140], torso: 270, head: 8, ankle: [181, 141], foot: 180, knee: 1, hand: [44, 158] }),
-      S({ hip: [100, 140], torso: 270, head: 8, ankle: [150, 102], foot: 100, knee: 1, hand: [44, 158] }),
+      S({ hip: [104, 139], torso: 90, head: -6, ankle: [23, 140], foot: 180, hand: [162, 157] }),
+      S({ hip: [104, 139], torso: 90, head: -6, ankle: [54, 100], foot: 100, hand: [162, 157] }),
     ],
     props: [
-      { k: 'rect', x: 24, y: 147, w: 138, h: 7 },
-      { k: 'line', pts: [[40, 154], [40, 184]] },
-      { k: 'line', pts: [[146, 154], [146, 184]] },
+      { k: 'rect', x: 28, y: 146, w: 146, h: 7 },
+      { k: 'line', pts: [[44, 153], [44, 184]] },
+      { k: 'line', pts: [[156, 153], [156, 184]] },
       { k: 'plate', j: 'ankle', dx: 0, dy: -7, r: 6 },
     ],
     load: 'none',
@@ -232,8 +233,8 @@ export const ANIMS: Record<string, AnimDef> = {
   },
   goodmorning: {
     frames: [
-      S({ torso: 4, bar: SH(-5, -10), hand: SH(-4, -7) }),
-      S({ hip: [80, 104], torso: 78, bar: SH(-5, -10), hand: SH(-4, -7) }),
+      S({ torso: 4, bar: SH(-5, -10), hand: SH(-4, -7), elbow: -1 }),
+      S({ hip: [80, 104], torso: 78, bar: SH(-5, -10), hand: SH(-4, -7), elbow: -1 }),
     ],
     load: 'bb',
     plate: 12,
@@ -259,23 +260,27 @@ export const ANIMS: Record<string, AnimDef> = {
   kickback: {
     frames: [
       S({ hip: [92, 102], torso: 28, ankle: [98, 181], ankle2: [100, 181], hand: [142, 96] }),
-      S({ hip: [92, 102], torso: 28, ankle: [36, 128], foot: 140, knee: 1, ankle2: [100, 181], hand: [142, 96] }),
+      S({ hip: [92, 102], torso: 28, ankle: [22, 138], foot: 150, ankle2: [100, 181], hand: [142, 96] }),
     ],
     props: [TOWER(178), { k: 'pulley', at: [172, 174] }, { k: 'cable', from: [172, 174], j: 'ankle' }],
     load: 'none',
     times: LIFT_UP,
   },
   hyper: {
+    // face-down on a 45° bench: hips on the pad, heels hooked behind, fold forward then rise to a straight line
     frames: [
-      S({ hip: [96, 112], torso: 205, head: -10, ankle: [152, 166], foot: 30, hand: SH(-10, 7) }),
-      S({ hip: [96, 112], torso: 304, head: 0, ankle: [152, 166], foot: 30, hand: SH(-10, 7) }),
+      S({ hip: [100, 112], torso: 44, ankle: [44, 168], foot: 200, hand: SH(-14, 8) }),
+      S({ hip: [100, 112], torso: 140, head: 10, ankle: [44, 168], foot: 200, hand: SH(-14, 8) }),
     ],
     props: [
-      { k: 'line', pts: [[92, 124], [152, 172], [152, 184]], w: 5 },
-      { k: 'rect', x: 86, y: 117, w: 22, h: 7 },
+      { k: 'line', pts: [[96, 158], [96, 184]], w: 5 },
+      { k: 'line', pts: [[96, 158], [50, 182]], w: 5 },
+      { k: 'line', pts: [[93, 146], [117, 123]], w: 10 },
+      { k: 'line', pts: [[103, 138], [96, 158]], w: 5 },
+      { k: 'line', pts: [[38, 176], [52, 162]], w: 7 },
     ],
     load: 'none',
-    times: LIFT_UP,
+    times: [1.5, 1.1],
   },
 
   // ---- pressing ----------------------------------------------------------------
@@ -294,9 +299,11 @@ export const ANIMS: Record<string, AnimDef> = {
     times: LIFT_DOWN,
   },
   dbfly: {
-    frames: [S({ ...LIE, hand: [46, 86] }), S({ ...LIE, hand: [46, 140], elbow: 1 })],
-    props: BENCH,
+    // seen from above: lying on the bench, arms open wide then come together over the chest
+    frames: [F({ uArm: 150, fArm: 290, thigh: 166, shin: 176 }), F({ uArm: 92, fArm: 100, thigh: 166, shin: 176 })],
+    props: [{ k: 'rect', x: 84, y: 34, w: 32, h: 118 }],
     load: 'db',
+    floor: false,
     times: LIFT_DOWN,
   },
   skullcrusher: {
@@ -335,7 +342,7 @@ export const ANIMS: Record<string, AnimDef> = {
   pushup: {
     frames: [
       S({ hip: [109, 138], torso: 69, head: 4, toe: [30, 182], foot: 178, hand: [146, 181] }),
-      S({ hip: [112, 165], torso: 87, head: 6, toe: [30, 182], foot: 178, hand: [146, 181] }),
+      S({ hip: [111, 159], torso: 84, head: 6, toe: [30, 182], foot: 178, hand: [146, 181] }),
     ],
     load: 'none',
     times: [1.1, 0.8],
@@ -373,11 +380,12 @@ export const ANIMS: Record<string, AnimDef> = {
     holds: [0.4, 0.4],
   },
   invertedrow: {
+    // face-up under a bar at waist height, body straight from heels to head, chest pulls to the bar
     frames: [
-      S({ hip: [81, 166], torso: 81, head: 4, ankle: [0, 178], foot: 160, hand: [134, 104] }),
-      S({ hip: [84, 140], torso: 66, head: 6, ankle: [0, 178], foot: 160, hand: [134, 104] }),
+      S({ hip: [113, 157], torso: 288, head: 4, ankle: [188, 181], foot: 20, hand: [62, 84], elbow: 1 }),
+      S({ hip: [113, 136], torso: 301, head: 6, ankle: [188, 181], foot: 20, hand: [62, 84], elbow: 1 }),
     ],
-    props: [{ k: 'line', pts: [[104, 104], [176, 104]], w: 4 }, { k: 'line', pts: [[170, 104], [170, 184]] }],
+    props: [{ k: 'line', pts: [[28, 84], [100, 84]], w: 4 }, { k: 'line', pts: [[34, 84], [34, 184]] }],
     load: 'none',
     times: LIFT_UP,
   },
@@ -490,7 +498,7 @@ export const ANIMS: Record<string, AnimDef> = {
     times: LIFT_UP,
   },
   reversefly: {
-    frames: [F({ uArm: 196, fArm: 206 }), F({ uArm: 96, fArm: 96 })],
+    frames: [F({ uArm: 162, fArm: 196 }), F({ uArm: 92, fArm: 94 })],
     load: 'db',
     times: LIFT_UP,
   },
@@ -566,7 +574,7 @@ export const ANIMS: Record<string, AnimDef> = {
     frames: [
       S({ hip: [72, 134], torso: 58, hand: [104, 166] }),
       S({ hip: [101, 94], torso: -8, toe: [111, 182], foot: 125, hand: [103, 108] }),
-      S({ hip: [79, 140], torso: 14, bar: SH(-3, 12), hand: SH(2, 9), elbow: -1 }),
+      S({ hip: [79, 140], torso: 14, bar: SH(-3, 12), hand: SH(12, 5), elbow: 1 }),
     ],
     plate: 12,
     load: 'bb',
@@ -586,7 +594,7 @@ export const ANIMS: Record<string, AnimDef> = {
     holds: [0.4, 0.05, 0.6],
   },
   thruster: {
-    frames: [S({ hip: [79, 142], torso: 16, bar: SH(-3, 12), hand: SH(2, 9), elbow: -1 }), S({ hand: SH(55, 1) })],
+    frames: [S({ hip: [79, 142], torso: 16, bar: SH(-3, 12), hand: SH(12, 5), elbow: 1 }), S({ hand: SH(55, 1) })],
     load: 'bb',
     plate: 12,
     times: [0.8, 1.2],
