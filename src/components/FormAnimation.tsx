@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { blend, easeInOut, solve, type Joints, type Pose, type Vec } from '../lib/figure'
+import { dir, ease, jointsAt, jointsOf, keyframe, type Joints, type Keyframe, type Pose, type Vec } from '../lib/figure'
 
 export type Segment = 'torso' | 'uArm' | 'fArm' | 'thigh' | 'shin'
 
@@ -11,8 +11,8 @@ export type Prop =
   | { k: 'between'; a: string; b: string; ext?: number; w?: number }
   | { k: 'cable'; from: Vec; j: string }
   | { k: 'pulley'; at: Vec }
-  | { k: 'line'; pts: Vec[]; w?: number; back?: boolean }
-  | { k: 'rect'; x: number; y: number; w: number; h: number; back?: boolean }
+  | { k: 'line'; pts: Vec[]; w?: number }
+  | { k: 'rect'; x: number; y: number; w: number; h: number }
   | { k: 'seg'; j: string; a: number; len: number; dx?: number; dy?: number; w?: number }
   | { k: 'box'; x: number; y: number; w: number; h: number }
   | { k: 'circle'; x: number; y: number; r: number }
@@ -20,33 +20,92 @@ export type Prop =
 export interface FormAnim {
   frames: Pose[]
   props?: Prop[]
-  /** seconds per transition */
-  speed?: number
-  /** pause at each keyframe, seconds */
-  hold?: number
-  /** loop back to the first frame through the others (default) or jump */
+  /** seconds for each transition, repeating; e.g. [lowering, lifting] */
+  times?: number[]
+  /** pause at each keyframe, repeating */
+  holds?: number[]
+  /** pingpong: 0→1→…→0 back the same way; cycle: 0→1→…→n→0 */
   mode?: 'pingpong' | 'cycle'
   floor?: boolean
 }
 
-const W = { torso: 15, thigh: 12, shin: 9, foot: 6, uArm: 9, fArm: 7.5, neck: 6 }
-const NEAR = '#e3e8f4'
-const FAR = '#7b849a'
 const FLOOR = 186
+const SKIN = '#e9edf6'
+const SKIN_FAR = '#7f889e'
+const METAL = '#a7b2cc'
 
-function line(a: Vec, b: Vec, color: string, w: number, key: string, glow?: string): ReactNode {
+// ---- shapes ------------------------------------------------------------------
+
+/** Tapered limb: two round ends joined by their outer tangents. */
+function limb(p: Vec, q: Vec, r1: number, r2: number, fill: string, key: string, glow?: string): ReactNode {
+  const dx = q[0] - p[0]
+  const dy = q[1] - p[1]
+  const l = Math.hypot(dx, dy) || 1
+  const nx = -dy / l
+  const ny = dx / l
+  const pts = [
+    [p[0] + nx * r1, p[1] + ny * r1],
+    [q[0] + nx * r2, q[1] + ny * r2],
+    [q[0] - nx * r2, q[1] - ny * r2],
+    [p[0] - nx * r1, p[1] - ny * r1],
+  ]
+    .map((v) => `${v[0].toFixed(1)},${v[1].toFixed(1)}`)
+    .join(' ')
   return (
-    <line
-      key={key}
-      x1={a[0]}
-      y1={a[1]}
-      x2={b[0]}
-      y2={b[1]}
-      stroke={color}
-      strokeWidth={w}
-      strokeLinecap="round"
+    <g key={key} fill={fill} style={glow ? { filter: `drop-shadow(0 0 4px ${glow})` } : undefined}>
+      <circle cx={p[0]} cy={p[1]} r={r1} />
+      <circle cx={q[0]} cy={q[1]} r={r2} />
+      <polygon points={pts} />
+    </g>
+  )
+}
+
+function torsoSide(hip: Vec, shoulder: Vec, angle: number, fill: string, glow?: string): ReactNode {
+  // outline in the torso's own frame: [along, across] (across > 0 = chest side)
+  const pts: [number, number][] = [
+    [-4, -9],
+    [-2, 8],
+    [14, 9],
+    [32, 12],
+    [46, 10],
+    [53, 4],
+    [53, -6],
+    [44, -10],
+    [22, -8],
+    [8, -11],
+  ]
+  const along = dir(angle, 1)
+  const across = dir(angle + 90, 1)
+  const d =
+    pts
+      .map(([a, c], i) => {
+        const x = hip[0] + along[0] * a + across[0] * c
+        const y = hip[1] + along[1] * a + across[1] * c
+        return `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`
+      })
+      .join(' ') + ' Z'
+  void shoulder
+  return (
+    <path
+      key="torso"
+      d={d}
+      fill={fill}
+      stroke={fill}
+      strokeWidth={5}
+      strokeLinejoin="round"
       style={glow ? { filter: `drop-shadow(0 0 5px ${glow})` } : undefined}
     />
+  )
+}
+
+function head(c: Vec, angle: number, key = 'head'): ReactNode {
+  // small nose bump shows which way the figure faces
+  const n = dir(angle + 90, 10)
+  return (
+    <g key={key}>
+      <circle cx={c[0]} cy={c[1]} r={10} fill={SKIN} />
+      <circle cx={c[0] + n[0] * 0.95} cy={c[1] + n[1] * 0.95} r={2.4} fill={SKIN} />
+    </g>
   )
 }
 
@@ -61,9 +120,9 @@ function drawProp(p: Prop, j: Joints, i: number): ReactNode {
       const r = p.r ?? 15
       return (
         <g key={i}>
-          <circle cx={x} cy={y} r={r} fill="#232a3b" stroke="#9aa6c4" strokeWidth={2.5} />
-          <circle cx={x} cy={y} r={r * 0.55} fill="none" stroke="#5b6680" strokeWidth={1.5} />
-          <circle cx={x} cy={y} r={2.6} fill="#c9d1e6" />
+          <circle cx={x} cy={y} r={r} fill="#1e2536" stroke={METAL} strokeWidth={2.5} />
+          <circle cx={x} cy={y} r={r * 0.62} fill="none" stroke="#4a5570" strokeWidth={1.4} />
+          <circle cx={x} cy={y} r={2.8} fill="#d3dbee" />
         </g>
       )
     }
@@ -71,8 +130,8 @@ function drawProp(p: Prop, j: Joints, i: number): ReactNode {
       const [x, y] = at(p.j, p.dx, p.dy)
       return (
         <g key={i}>
-          <rect x={x - 6} y={y - 7} width={12} height={14} rx={3} fill="#2a3246" stroke="#9aa6c4" strokeWidth={2} />
-          <circle cx={x} cy={y} r={1.8} fill="#c9d1e6" />
+          <rect x={x - 6.5} y={y - 7.5} width={13} height={15} rx={3.5} fill="#252d40" stroke={METAL} strokeWidth={2} />
+          <circle cx={x} cy={y} r={2} fill="#d3dbee" />
         </g>
       )
     }
@@ -80,94 +139,103 @@ function drawProp(p: Prop, j: Joints, i: number): ReactNode {
       const [x, y] = at(p.j)
       return (
         <g key={i}>
-          <path d={`M${x - 5},${y + 4} Q${x - 6},${y - 3} ${x},${y - 3} Q${x + 6},${y - 3} ${x + 5},${y + 4}`} fill="none" stroke="#9aa6c4" strokeWidth={2.5} />
-          <circle cx={x} cy={y + 11} r={8.5} fill="#2a3246" stroke="#9aa6c4" strokeWidth={2} />
+          <path d={`M${x - 5},${y + 4} Q${x - 6},${y - 3} ${x},${y - 3} Q${x + 6},${y - 3} ${x + 5},${y + 4}`} fill="none" stroke={METAL} strokeWidth={2.5} />
+          <circle cx={x} cy={y + 11} r={8.5} fill="#252d40" stroke={METAL} strokeWidth={2} />
         </g>
       )
     }
     case 'between': {
       const a = at(p.a)
       const b = at(p.b)
-      const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1
-      const ux = (b[0] - a[0]) / len
-      const uy = (b[1] - a[1]) / len
+      const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1
+      const ux = (b[0] - a[0]) / l
+      const uy = (b[1] - a[1]) / l
       const e = p.ext ?? 0
-      return line([a[0] - ux * e, a[1] - uy * e], [b[0] + ux * e, b[1] + uy * e], '#9aa6c4', p.w ?? 3.5, `p${i}`)
+      return <line key={i} x1={a[0] - ux * e} y1={a[1] - uy * e} x2={b[0] + ux * e} y2={b[1] + uy * e} stroke={METAL} strokeWidth={p.w ?? 3.5} strokeLinecap="round" />
     }
     case 'cable': {
       const b = at(p.j)
-      return <line key={i} x1={p.from[0]} y1={p.from[1]} x2={b[0]} y2={b[1]} stroke="#6f7a94" strokeWidth={1.6} strokeDasharray="1 0" />
+      return <line key={i} x1={p.from[0]} y1={p.from[1]} x2={b[0]} y2={b[1]} stroke="#76829e" strokeWidth={1.6} />
     }
     case 'pulley':
-      return <circle key={i} cx={p.at[0]} cy={p.at[1]} r={4} fill="#232a3b" stroke="#9aa6c4" strokeWidth={2} />
+      return <circle key={i} cx={p.at[0]} cy={p.at[1]} r={4.5} fill="#1e2536" stroke={METAL} strokeWidth={2} />
     case 'line':
       return (
         <polyline
           key={i}
           points={p.pts.map((v) => v.join(',')).join(' ')}
           fill="none"
-          stroke="#56607a"
+          stroke="#4f5a75"
           strokeWidth={p.w ?? 4}
           strokeLinecap="round"
           strokeLinejoin="round"
         />
       )
     case 'rect':
-      return <rect key={i} x={p.x} y={p.y} width={p.w} height={p.h} rx={3} fill="#353e56" />
+      return <rect key={i} x={p.x} y={p.y} width={p.w} height={p.h} rx={3} fill="#38425c" />
     case 'box':
-      return <rect key={i} x={p.x} y={p.y} width={p.w} height={p.h} rx={3} fill="#2c3448" stroke="#56607a" strokeWidth={2} />
+      return <rect key={i} x={p.x} y={p.y} width={p.w} height={p.h} rx={3} fill="#2a3246" stroke="#56607a" strokeWidth={2} />
     case 'circle':
-      return <circle key={i} cx={p.x} cy={p.y} r={p.r} fill="#232a3b" stroke="#56607a" strokeWidth={3} />
+      return <circle key={i} cx={p.x} cy={p.y} r={p.r} fill="#1e2536" stroke="#56607a" strokeWidth={3} />
     case 'seg': {
       const c = at(p.j, p.dx, p.dy)
-      const r = (p.a * Math.PI) / 180
-      const dx = (Math.sin(r) * p.len) / 2
-      const dy = (-Math.cos(r) * p.len) / 2
-      return line([c[0] - dx, c[1] - dy], [c[0] + dx, c[1] + dy], '#7d89a6', p.w ?? 5, `p${i}`)
+      const v = dir(p.a, p.len / 2)
+      return <line key={i} x1={c[0] - v[0]} y1={c[1] - v[1]} x2={c[0] + v[0]} y2={c[1] + v[1]} stroke="#8793b0" strokeWidth={p.w ?? 5} strokeLinecap="round" />
     }
   }
 }
 
 const isBack = (p: Prop) => p.k === 'line' || p.k === 'rect' || p.k === 'box' || p.k === 'pulley' || p.k === 'cable' || p.k === 'circle'
 
-function Figure({ pose, props, hi, floor, cx = 100 }: { pose: Pose; props: Prop[]; hi: Partial<Record<Segment, string>>; floor: boolean; cx?: number }) {
-  const j = solve(pose)
-  const c = (s: Segment) => hi[s] ?? NEAR
-  const cf = (s: Segment) => (hi[s] ? `${hi[s]}99` : FAR)
+function angleOf(a: Vec, b: Vec): number {
+  return (Math.atan2(b[0] - a[0], -(b[1] - a[1])) * 180) / Math.PI
+}
+
+function Figure({ j, view, props, hi, floor, cx }: { j: Joints; view: 'side' | 'front'; props: Prop[]; hi: Partial<Record<Segment, string>>; floor: boolean; cx: number }) {
+  const c = (s: Segment) => hi[s] ?? SKIN
+  const cf = (s: Segment) => (hi[s] ? `${hi[s]}aa` : SKIN_FAR)
   const g = (s: Segment) => hi[s]
   const body: ReactNode[] = []
-  if (pose.view === 'front') {
-    body.push(line(j.hipL, j.kneeL, c('thigh'), W.thigh, 'tl', g('thigh')), line(j.kneeL, j.ankleL, c('shin'), W.shin, 'sl', g('shin')))
-    body.push(line(j.hipR, j.kneeR, c('thigh'), W.thigh, 'tr', g('thigh')), line(j.kneeR, j.ankleR, c('shin'), W.shin, 'sr', g('shin')))
+  if (view === 'front') {
+    for (const side of ['L', 'R'] as const) {
+      body.push(limb(j[`hip${side}`], j[`knee${side}`], 6.8, 5.2, c('thigh'), `t${side}`, g('thigh')))
+      body.push(limb(j[`knee${side}`], j[`ankle${side}`], 5, 3.6, c('shin'), `s${side}`, g('shin')))
+      body.push(limb(j[`ankle${side}`], [j[`ankle${side}`][0] + (side === 'R' ? 5 : -5), j[`ankle${side}`][1] + 3], 3.4, 2.6, SKIN, `f${side}`))
+    }
     body.push(
-      <polygon
+      <path
         key="torso"
-        points={[j.shoulderL, j.shoulderR, j.hipR, j.hipL].map((v) => v.join(',')).join(' ')}
+        d={`M${j.shoulderL} L${j.shoulderR} L${j.waistR} L${j.hipR} L${j.hipL} L${j.waistL} Z`}
         fill={c('torso')}
         stroke={c('torso')}
-        strokeWidth={8}
+        strokeWidth={9}
         strokeLinejoin="round"
         style={g('torso') ? { filter: `drop-shadow(0 0 5px ${g('torso')})` } : undefined}
       />,
     )
-    body.push(line(j.neck, [j.neck[0], j.neck[1] - 4], NEAR, W.neck, 'neck'))
-    body.push(<circle key="head" cx={j.head[0]} cy={j.head[1]} r={10} fill={NEAR} />)
-    body.push(line(j.shoulderL, j.elbowL, c('uArm'), W.uArm, 'ual', g('uArm')), line(j.elbowL, j.handL, c('fArm'), W.fArm, 'fal', g('fArm')))
-    body.push(line(j.shoulderR, j.elbowR, c('uArm'), W.uArm, 'uar', g('uArm')), line(j.elbowR, j.handR, c('fArm'), W.fArm, 'far', g('fArm')))
+    body.push(limb(j.neck, [j.neck[0], j.neck[1] - 6], 4, 4, SKIN, 'neck'))
+    body.push(<circle key="head" cx={j.head[0]} cy={j.head[1]} r={10} fill={SKIN} />)
+    for (const side of ['L', 'R'] as const) {
+      body.push(limb(j[`shoulder${side}`], j[`elbow${side}`], 5, 4, c('uArm'), `u${side}`, g('uArm')))
+      body.push(limb(j[`elbow${side}`], j[`hand${side}`], 3.9, 3, c('fArm'), `a${side}`, g('fArm')))
+    }
   } else {
-    // far side first
-    body.push(line(j.shoulder, j.elbow2, cf('uArm'), W.uArm, 'ua2'), line(j.elbow2, j.hand2, cf('fArm'), W.fArm, 'fa2'))
-    body.push(line(j.hip, j.knee2, cf('thigh'), W.thigh, 't2'), line(j.knee2, j.ankle2, cf('shin'), W.shin, 's2'), line(j.ankle2, j.toe2, FAR, W.foot, 'f2'))
-    body.push(line(j.hip, j.shoulder, c('torso'), W.torso, 'torso', g('torso')))
-    body.push(line(j.shoulder, j.neck, NEAR, W.neck, 'neck'))
-    body.push(<circle key="head" cx={j.head[0]} cy={j.head[1]} r={10} fill={NEAR} />)
-    body.push(line(j.hip, j.knee, c('thigh'), W.thigh, 't1', g('thigh')), line(j.knee, j.ankle, c('shin'), W.shin, 's1', g('shin')), line(j.ankle, j.toe, NEAR, W.foot, 'f1'))
-    body.push(line(j.shoulder, j.elbow, c('uArm'), W.uArm, 'ua1', g('uArm')), line(j.elbow, j.hand, c('fArm'), W.fArm, 'fa1', g('fArm')))
+    const torsoAngle = angleOf(j.hip, j.shoulder)
+    // far limbs
+    body.push(limb(j.shoulder, j.elbow2, 4.8, 3.8, cf('uArm'), 'ua2'), limb(j.elbow2, j.hand2, 3.8, 3, cf('fArm'), 'fa2'))
+    body.push(limb(j.hip, j.knee2, 7, 5.2, cf('thigh'), 't2'), limb(j.knee2, j.ankle2, 5, 3.5, cf('shin'), 's2'), limb(j.ankle2, j.toe2, 3.4, 2.4, SKIN_FAR, 'f2'))
+    // body
+    body.push(torsoSide(j.hip, j.shoulder, torsoAngle, c('torso'), g('torso')))
+    body.push(limb(j.shoulder, j.neck, 4.2, 4, SKIN, 'neck'))
+    body.push(head(j.head, angleOf(j.neck, j.head)))
+    // near limbs
+    body.push(limb(j.hip, j.knee, 7.4, 5.4, c('thigh'), 't1', g('thigh')), limb(j.knee, j.ankle, 5.2, 3.6, c('shin'), 's1', g('shin')), limb(j.ankle, j.toe, 3.6, 2.5, SKIN, 'f1'))
+    body.push(limb(j.shoulder, j.elbow, 5.2, 4, c('uArm'), 'ua1', g('uArm')), limb(j.elbow, j.hand, 4, 3.1, c('fArm'), 'fa1', g('fArm')))
   }
   return (
     <>
-      {floor && <ellipse cx={cx} cy={FLOOR + 2} rx={70} ry={5} fill="rgba(0,0,0,0.35)" />}
-      {floor && <line x1={-200} x2={400} y1={FLOOR} y2={FLOOR} stroke="#2f3750" strokeWidth={2} />}
+      {floor && <ellipse cx={cx} cy={FLOOR + 2} rx={64} ry={4.5} fill="rgba(0,0,0,0.4)" />}
+      {floor && <line x1={-300} x2={500} y1={FLOOR} y2={FLOOR} stroke="#2c3449" strokeWidth={2} />}
       {props.filter(isBack).map((p, i) => drawProp(p, j, i))}
       {body}
       {props.filter((p) => !isBack(p)).map((p, i) => drawProp(p, j, i + 100))}
@@ -176,7 +244,7 @@ function Figure({ pose, props, hi, floor, cx = 100 }: { pose: Pose; props: Prop[
 }
 
 /** Square viewBox that fits every keyframe, its equipment and the floor. */
-function frameFor(anim: FormAnim): { box: string; cx: number } {
+function frameFor(keys: Keyframe[], anim: FormAnim): { box: string; cx: number } {
   let minX = Infinity
   let minY = Infinity
   let maxX = -Infinity
@@ -187,9 +255,9 @@ function frameFor(anim: FormAnim): { box: string; cx: number } {
     minY = Math.min(minY, y - pad)
     maxY = Math.max(maxY, y + pad)
   }
-  for (const f of anim.frames) {
-    const j = solve(f)
-    for (const v of Object.values(j)) take(v[0], v[1], 9)
+  for (const k of keys) {
+    const j = jointsOf(k)
+    for (const v of Object.values(j)) take(v[0], v[1], 10)
     for (const p of anim.props ?? []) {
       if ('j' in p && j[p.j]) take(j[p.j][0] + ('dx' in p ? p.dx ?? 0 : 0), j[p.j][1] + ('dy' in p ? p.dy ?? 0 : 0), 'r' in p ? (p.r ?? 15) + 2 : 10)
     }
@@ -204,86 +272,119 @@ function frameFor(anim: FormAnim): { box: string; cx: number } {
     if (p.k === 'circle') take(p.x, p.y, p.r + 2)
   }
   if (anim.floor ?? true) take((minX + maxX) / 2, FLOOR + 6)
-  const size = Math.max(maxX - minX + 20, maxY - minY + 20, 170)
+  const size = Math.max(maxX - minX + 18, maxY - minY + 18, 160)
   const cx = (minX + maxX) / 2
   const cy = (minY + maxY) / 2
-  return { box: `${cx - size / 2} ${cy - size / 2} ${size} ${size}`, cx }
+  return { box: `${(cx - size / 2).toFixed(1)} ${(cy - size / 2).toFixed(1)} ${size.toFixed(1)} ${size.toFixed(1)}`, cx }
 }
 
-/** Looping form demonstration. Respects reduced-motion (shows a slow toggle instead). */
+interface Step {
+  from: number
+  to: number
+  hold: number
+  dur: number
+}
+
+function timeline(anim: FormAnim): { steps: Step[]; total: number } {
+  const n = anim.frames.length
+  const order =
+    anim.mode === 'cycle'
+      ? [...Array.from({ length: n }, (_, i) => i), 0]
+      : [...Array.from({ length: n }, (_, i) => i), ...Array.from({ length: n - 1 }, (_, i) => n - 2 - i)]
+  const times = anim.times ?? [1.2]
+  const holds = anim.holds ?? [0.3]
+  const steps: Step[] = []
+  for (let i = 0; i < order.length - 1; i++) {
+    steps.push({ from: order[i], to: order[i + 1], hold: holds[i % holds.length], dur: times[i % times.length] })
+  }
+  return { steps, total: steps.reduce((s, x) => s + x.hold + x.dur, 0) }
+}
+
+/** Looping form demonstration. Uses animation frames, with a timer fallback for throttled webviews. */
 export function FormAnimation({
   anim,
   highlight = {},
   height = 240,
   playing = true,
+  speed = 1,
 }: {
   anim: FormAnim
   highlight?: Partial<Record<Segment, string>>
   height?: number
   playing?: boolean
+  speed?: number
 }) {
+  const keys = useMemo(() => anim.frames.map(keyframe), [anim])
+  const tl = useMemo(() => timeline(anim), [anim])
+  const frame = useMemo(() => frameFor(keys, anim), [keys, anim])
   const [t, setT] = useState(0)
-  const start = useRef<number | null>(null)
-  const offset = useRef(0)
-  const n = anim.frames.length
-  const speed = anim.speed ?? 1.1
-  const hold = anim.hold ?? 0.35
-  const steps = anim.mode === 'cycle' ? n : Math.max(1, (n - 1) * 2)
-  const period = steps * (speed + hold)
+  const clock = useRef({ last: 0, t: 0 })
 
   useEffect(() => {
-    if (!playing) {
-      offset.current = t
-      start.current = null
-      return
-    }
+    if (!playing) return
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     if (reduce) {
-      const id = setInterval(() => setT((v) => (v + speed + hold) % period), 1600)
+      const id = setInterval(() => {
+        clock.current.t = (clock.current.t + tl.total / Math.max(1, tl.steps.length)) % tl.total
+        setT(clock.current.t)
+      }, 1800)
       return () => clearInterval(id)
     }
-    // ~30 fps timer; skips work while the app is in the background.
-    const id = setInterval(() => {
-      if (document.hidden) {
-        start.current = null
-        return
-      }
+    let raf = 0
+    let lastRaf = 0
+    clock.current.last = performance.now()
+    const advance = (now: number) => {
+      const dt = Math.min(0.1, (now - clock.current.last) / 1000)
+      clock.current.last = now
+      clock.current.t = (clock.current.t + dt * speed) % tl.total
+      setT(clock.current.t)
+    }
+    const loop = (now: number) => {
+      lastRaf = now
+      advance(now)
+      raf = requestAnimationFrame(loop)
+    }
+    raf = requestAnimationFrame(loop)
+    // Fallback when animation frames are throttled (some webviews / hidden panes).
+    const watchdog = setInterval(() => {
       const now = performance.now()
-      if (start.current === null) start.current = now - offset.current * 1000
-      const v = ((now - start.current) / 1000) % period
-      offset.current = v
-      setT(v)
-    }, 33)
-    return () => clearInterval(id)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [playing, period])
+      if (!document.hidden && now - lastRaf > 120) advance(now)
+    }, 40)
+    return () => {
+      cancelAnimationFrame(raf)
+      clearInterval(watchdog)
+    }
+  }, [playing, tl, speed])
 
-  // which transition are we in?
-  const stepLen = speed + hold
-  const step = Math.floor(t / stepLen) % steps
-  const within = Math.max(0, (t - step * stepLen - hold) / speed)
-  const order =
-    anim.mode === 'cycle'
-      ? Array.from({ length: n + 1 }, (_, i) => i % n)
-      : [...Array.from({ length: n }, (_, i) => i), ...Array.from({ length: n - 1 }, (_, i) => n - 2 - i)]
-  const from = anim.frames[order[step]]
-  const to = anim.frames[order[step + 1] ?? order[0]]
-  const pose = blend(from, to, easeInOut(Math.min(1, within)))
-  const frame = useMemo(() => frameFor(anim), [anim])
+  let acc = 0
+  let step = tl.steps[0]
+  let local = 0
+  for (const s of tl.steps) {
+    if (t < acc + s.hold + s.dur) {
+      step = s
+      local = Math.max(0, (t - acc - s.hold) / s.dur)
+      break
+    }
+    acc += s.hold + s.dur
+  }
+  const j = jointsAt(keys[step.from], keys[step.to], ease(Math.min(1, local)))
+  const view = keys[0].view
 
   return (
     <svg viewBox={frame.box} style={{ width: '100%', height, display: 'block' }} role="img" aria-label="Exercise form animation">
-      <Figure pose={pose} props={anim.props ?? []} hi={highlight} floor={anim.floor ?? true} cx={frame.cx} />
+      <Figure j={j} view={view} props={anim.props ?? []} hi={highlight} floor={anim.floor ?? true} cx={frame.cx} />
     </svg>
   )
 }
 
-/** Static frame, for thumbnails. */
+/** Static frame, for galleries and thumbnails. */
 export function FormFrame({ anim, frame = 0, highlight = {}, height = 120 }: { anim: FormAnim; frame?: number; highlight?: Partial<Record<Segment, string>>; height?: number }) {
-  const f = frameFor(anim)
+  const keys = anim.frames.map(keyframe)
+  const f = frameFor(keys, anim)
+  const k = keys[Math.min(frame, keys.length - 1)]
   return (
     <svg viewBox={f.box} style={{ width: '100%', height, display: 'block' }}>
-      <Figure pose={anim.frames[Math.min(frame, anim.frames.length - 1)]} props={anim.props ?? []} hi={highlight} floor={anim.floor ?? true} cx={f.cx} />
+      <Figure j={jointsOf(k)} view={k.view} props={anim.props ?? []} hi={highlight} floor={anim.floor ?? true} cx={f.cx} />
     </svg>
   )
 }
