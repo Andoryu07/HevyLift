@@ -15,6 +15,8 @@ Everything is stored on the device, so it works fully offline.
 - **117 built-in exercises** with pictogram icons, plus your own custom exercises.
 - **Form demos** – an animated figure shows every exercise, with the working muscles lit up, plus step-by-step cues and form tips (also one tap away during a workout).
 - **Virtual gym** – mark the equipment your gym has and the exercise list shows only what you can do there.
+- **Import from notes** – paste a training log from Samsung Notes, Google Keep or any text (e.g. `Bench press 8x80, 8x80` or `3x10x26`); dates start new workouts, names are matched to the exercise library (English abbreviations and Czech names included), and your corrections are remembered.
+- **Achievements** – badges for consistency, volume, records and ranks.
 - **Backup** – export/restore JSON, export workouts to CSV.
 
 ## Install on your phone
