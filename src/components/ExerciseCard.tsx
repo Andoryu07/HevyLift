@@ -58,6 +58,7 @@ export function ExerciseCard({
   const prev = previousSets(we.exerciseId, startedAt)
   const log = ex?.log ?? 'weight'
   const showDone = mode !== 'routine'
+  const doneCount = we.sets.filter((s) => s.done).length
 
   const patchSet = (id: string, patch: Partial<SetEntry>) =>
     onChange({ ...we, sets: we.sets.map((s) => (s.id === id ? { ...s, ...patch } : s)) })
@@ -123,6 +124,12 @@ export function ExerciseCard({
             Rest {fmtClock(we.restSeconds ?? settings.restSeconds)}
           </div>
         </button>
+        {mode === 'live' && we.sets.length > 0 && (
+          <span className={`sets-badge ${doneCount === we.sets.length ? 'all' : ''}`}>
+            {doneCount === we.sets.length ? <Icon name="check" size={13} stroke={3.2} /> : null}
+            {doneCount}/{we.sets.length}
+          </span>
+        )}
         <button className="icon-btn" onClick={() => setMenu(true)} aria-label="Exercise options">
           <Icon name="more" size={26} stroke={3} />
         </button>
