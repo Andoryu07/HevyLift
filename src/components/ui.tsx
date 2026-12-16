@@ -214,11 +214,36 @@ export function StatTile({
       <span className="stat-icon">
         <Icon name={icon} size={18} stroke={2.4} />
       </span>
-      <span className="stat-value">{value}</span>
+      <span className="stat-value">{typeof value === 'number' ? <CountUp value={value} /> : value}</span>
       <span className="stat-label">
         {label}
         {sub && <span className="faint"> · {sub}</span>}
       </span>
     </div>
   )
+}
+
+/** Animates a number from 0 (or its previous value) to the new value. */
+export function useCountUp(value: number, ms = 700): number {
+  const [shown, setShown] = useState(0)
+  const from = useRef(0)
+  useEffect(() => {
+    const start = performance.now()
+    const a = from.current
+    const id = setInterval(() => {
+      const t = Math.min(1, (performance.now() - start) / ms)
+      setShown(a + (value - a) * (1 - Math.pow(1 - t, 3)))
+      if (t >= 1) clearInterval(id)
+    }, 16)
+    return () => {
+      clearInterval(id)
+      from.current = value
+    }
+  }, [value, ms])
+  return shown
+}
+
+export function CountUp({ value, decimals = 0 }: { value: number; decimals?: number }) {
+  const v = useCountUp(value)
+  return <>{v.toLocaleString(undefined, { maximumFractionDigits: decimals, minimumFractionDigits: decimals })}</>
 }
