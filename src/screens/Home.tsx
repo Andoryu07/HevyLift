@@ -8,7 +8,8 @@ import { startOfDay, startOfWeek, weekStreak } from '../lib/calc'
 import { push, setTab } from '../lib/nav'
 import { heat, muscleSets, totalXp } from '../lib/stats'
 import { levelFromXp } from '../lib/ranks'
-import { useStore } from '../lib/store'
+import { getExercise, useStore } from '../lib/store'
+import { ExerciseAvatar } from '../components/ExercisePicker'
 import { OverallCard, useRanks } from './Ranks'
 import { beginWorkout } from './WorkoutTab'
 
@@ -34,6 +35,14 @@ export function HomeTab() {
   const dayHas = new Set(thisWeek.map((w) => startOfDay(w.startedAt)))
   const today = startOfDay(Date.now())
 
+  /** The routine done longest ago (or never) comes up next. */
+  const upNext = useMemo(() => {
+    if (!routines.length) return null
+    const last = new Map<string, number>()
+    for (const w of workouts) if (w.routineId) last.set(w.routineId, w.startedAt)
+    return [...routines].sort((a, b) => (last.get(a.id) ?? 0) - (last.get(b.id) ?? 0))[0]
+  }, [routines, workouts])
+
   const recent = useMemo(() => {
     const since = Date.now() - 7 * 86400000
     const sets = muscleSets(workouts.filter((w) => w.startedAt >= since))
@@ -47,14 +56,24 @@ export function HomeTab() {
 
   return (
     <>
-      <div className="screen-title">
-        <div>
+      <div className="home-header">
+        <button onClick={() => setTab('profile')} aria-label="Profile">
+          <Ring value={lv.into / lv.need} size={54} stroke={4} from="#4f7dff" to="#a56cff">
+            <div className="avatar">{(settings.name || 'L')[0].toUpperCase()}</div>
+          </Ring>
+        </button>
+        <div className="grow" style={{ minWidth: 0 }}>
           <div className="small muted">{new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</div>
-          <h1>
+          <h1 className="home-greet ellipsis">
             {greeting()}
             {settings.name ? `, ${settings.name}` : ''}
           </h1>
         </div>
+        {streak > 0 && (
+          <span className="streak-chip" title="Week streak">
+            <Icon name="flame" size={16} /> {streak}
+          </span>
+        )}
       </div>
 
       <div className="card hero col" style={{ gap: 14 }}>
@@ -106,7 +125,7 @@ export function HomeTab() {
       </div>
 
       <div className="grid-2" style={{ marginTop: 10 }}>
-        <StatTile icon="flame" color="#d98014" label="Week streak" value={streak} />
+        <StatTile icon="dumbbell" color="#4d8fff" label="Workouts logged" value={workouts.length} />
         <StatTile icon="star" color="#a56cff" label={`${lv.into} / ${lv.need} XP`} value={`Level ${lv.level}`} />
       </div>
 
@@ -114,29 +133,46 @@ export function HomeTab() {
         <OverallCard ranks={ranks} compact />
       </button>
 
-      <div className="section-title">Quick start</div>
-      <div className="col" style={{ gap: 10 }}>
-        <button className="btn primary block" style={{ height: 54 }} onClick={() => (active ? push({ name: 'active' }) : beginWorkout())}>
-          <Icon name={active ? 'play' : 'plus'} /> {active ? 'Resume workout' : 'Start empty workout'}
+      <div className="section-title">Up next</div>
+      {upNext ? (
+        <div className="card upnext col" style={{ gap: 12 }}>
+          <div className="row">
+            <div className="grow" style={{ minWidth: 0 }}>
+              <div className="bold ellipsis" style={{ fontSize: 20 }}>
+                {upNext.name}
+              </div>
+              <div className="small muted">
+                {upNext.exercises.length} exercises · {upNext.exercises.reduce((n, e) => n + e.sets.length, 0)} sets · ~
+                {Math.max(20, upNext.exercises.reduce((n, e) => n + e.sets.length, 0) * 3)} min
+              </div>
+            </div>
+            <button className="play-fab" onClick={() => beginWorkout(upNext)} aria-label={`Start ${upNext.name}`}>
+              <Icon name="play" size={22} fill="currentColor" stroke={0} />
+            </button>
+          </div>
+          <div className="avatar-stack">
+            {upNext.exercises.slice(0, 7).map((e) => {
+              const ex = getExercise(e.exerciseId)
+              return ex ? <ExerciseAvatar key={e.id} ex={ex} size={36} /> : null
+            })}
+            {upNext.exercises.length > 7 && <span className="more">+{upNext.exercises.length - 7}</span>}
+          </div>
+        </div>
+      ) : (
+        <button className="card clickable row" style={{ textAlign: 'left', width: '100%' }} onClick={() => setTab('workout')}>
+          <span className="stat-icon" style={{ ['--tile' as string]: '#4d8fff', marginBottom: 0 }}>
+            <Icon name="note" size={18} />
+          </span>
+          <div className="grow">
+            <div className="bold">Pick a program</div>
+            <div className="small muted">Full body, 5×5, push pull legs and more</div>
+          </div>
+          <Icon name="chevron" size={18} />
         </button>
-        {routines.slice(0, 3).map((r) => (
-          <button
-            key={r.id}
-            className="card clickable row"
-            style={{ textAlign: 'left', padding: '12px 16px' }}
-            onClick={() => beginWorkout(r)}
-          >
-            <Icon name="play" size={18} style={{ color: 'var(--accent)' }} />
-            <div className="grow bold ellipsis">{r.name}</div>
-            <span className="small muted">{r.exercises.length} exercises</span>
-          </button>
-        ))}
-        {routines.length === 0 && (
-          <button className="btn block" onClick={() => setTab('workout')}>
-            Browse programs
-          </button>
-        )}
-      </div>
+      )}
+      <button className="btn block" style={{ height: 52, marginTop: 10 }} onClick={() => (active ? push({ name: 'active' }) : beginWorkout())}>
+        <Icon name={active ? 'play' : 'plus'} /> {active ? 'Resume workout' : 'Start empty workout'}
+      </button>
 
       <div className="section-title">Last 7 days</div>
       <div className="card">
