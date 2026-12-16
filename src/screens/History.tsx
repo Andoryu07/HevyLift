@@ -8,6 +8,7 @@ import { WorkoutCard } from '../components/WorkoutCard'
 import { Empty, Segmented } from '../components/ui'
 import { startOfDay, startOfWeek, toUnit, workoutVolume } from '../lib/calc'
 import { getExercise, useStore } from '../lib/store'
+import { push } from '../lib/nav'
 
 const WEEK = 7 * 86400000
 
@@ -110,12 +111,18 @@ export function HistoryTab() {
     <>
       <div className="screen-title">
         <h1>History</h1>
+        <button className="btn sm" onClick={() => push({ name: 'import' })}>
+          <Icon name="upload" size={16} /> Import
+        </button>
       </div>
       {workouts.length === 0 ? (
         <div className="card">
           <Empty icon="calendar" title="No workouts yet">
-            Finished workouts show up here.
+            Finished workouts show up here. Already have a training log in your notes app?
           </Empty>
+          <button className="btn primary block" onClick={() => push({ name: 'import' })}>
+            <Icon name="upload" size={18} /> Import from notes
+          </button>
         </div>
       ) : (
         <>

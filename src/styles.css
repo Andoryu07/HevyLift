@@ -1123,3 +1123,48 @@ textarea.input {
   color: #151821;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
 }
+
+/* ---- import ------------------------------------------------------------ */
+
+.mono {
+  font-family: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
+  font-size: 13px;
+}
+
+.import-hero {
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgba(165, 108, 255, 0.22), transparent 60%),
+    linear-gradient(160deg, rgba(31, 36, 52, 0.94), rgba(19, 22, 31, 0.94));
+}
+
+.import-row {
+  padding: 10px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid transparent;
+}
+
+.import-row.weak {
+  border-color: rgba(255, 181, 71, 0.35);
+}
+
+.import-row.missing {
+  border-color: rgba(255, 181, 71, 0.6);
+  background: rgba(255, 181, 71, 0.06);
+}
+
+.set-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--card-2);
+  color: var(--text);
+}
+
+.set-chip.warm {
+  color: var(--warn);
+}

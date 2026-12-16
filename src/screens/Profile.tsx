@@ -145,6 +145,7 @@ export function ProfileTab() {
 
       <div className="section-title">Your data</div>
       <div className="list">
+        <Row icon="note" label="Import workouts from notes" onClick={() => push({ name: 'import' })} />
         <Row icon="download" label="Export backup (JSON)" onClick={() => exportJson(getState())} />
         <Row icon="upload" label="Restore backup" onClick={() => fileRef.current?.click()} />
         <Row icon="note" label="Export workouts (CSV)" onClick={() => exportCsv(getState())} />

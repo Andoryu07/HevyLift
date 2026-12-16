@@ -15,6 +15,7 @@ import { HomeTab } from './screens/Home'
 import { HistoryTab } from './screens/History'
 import { BodyweightPage, ProfileTab, SettingsPage } from './screens/Profile'
 import { GymEditor, GymList } from './screens/Gyms'
+import { ImportScreen } from './screens/Import'
 import { ExerciseDetail } from './screens/ExerciseDetail'
 import { CustomExerciseEditor, Library } from './screens/Library'
 import { Onboarding } from './screens/Onboarding'
@@ -67,6 +68,8 @@ function RouteScreen({ route }: { route: Route }) {
       return <GymList />
     case 'gym':
       return <GymEditor id={route.id} />
+    case 'import':
+      return <ImportScreen />
     case 'library':
       return <Library />
     case 'customExercise':
