@@ -1,17 +1,27 @@
 import type { FormAnim, Prop, Segment } from '../components/FormAnimation'
-import type { FrontPose, SidePose } from '../lib/figure'
+import type { FrontPose, SidePose, Target, Vec } from '../lib/figure'
 import type { Exercise, Muscle } from '../types'
 
-/** Side-view pose; standing upright on the floor unless overridden. */
-const S = (o: Partial<SidePose> = {}): SidePose => ({
-  torso: 0,
-  thigh: 180,
-  shin: 180,
-  uArm: 180,
-  fArm: 180,
-  anchor: { j: 'ankle', x: 96, y: 182 },
-  ...o,
-})
+/*
+ * Form animations. Side view faces right; floor is y = 186, a standing ankle sits at
+ * y = 181. Keyframes place the hips, torso angle, feet and hands (or the bar);
+ * knees and elbows are solved, so bar paths are straight lines between keyframes.
+ *
+ * Proportions (units): shin 40, thigh 42, torso 50, upper arm 30, forearm 27.
+ */
+
+const FOOT: Vec = [96, 181]
+
+/** Standing pose unless overridden. */
+const S = (o: Partial<SidePose> = {}): SidePose => ({ hip: [96, 99], torso: 0, ankle: FOOT, ...o })
+
+/** Point relative to the shoulder in the torso's frame (along the spine, across = chest side). */
+const SH = (along: number, across: number): Target => ({ j: 'shoulder', along, across })
+/** Point relative to the hip in the torso's frame. */
+const HP = (along: number, across: number): Target => ({ j: 'hip', along, across })
+
+/** Hands hanging at the sides. */
+const SIDES = SH(-50, 4)
 
 /** Front-view pose; standing unless overridden. */
 const F = (o: Partial<FrontPose> = {}): FrontPose => ({
@@ -20,7 +30,7 @@ const F = (o: Partial<FrontPose> = {}): FrontPose => ({
   fArm: 178,
   thigh: 174,
   shin: 180,
-  anchor: { j: 'pelvis', x: 100, y: 100 },
+  anchor: { j: 'pelvis', x: 100, y: 99 },
   ...o,
 })
 
@@ -33,572 +43,631 @@ interface AnimDef {
   load?: Load
   /** barbell plate radius */
   plate?: number
-  /** where a barbell sits if not in the hands */
-  barAt?: { j: string; dx: number; dy: number }
-  speed?: number
-  hold?: number
+  times?: number[]
+  holds?: number[]
   mode?: 'pingpong' | 'cycle'
   floor?: boolean
 }
 
-// ---- reusable scenery --------------------------------------------------
+// ---- scenery ----------------------------------------------------------------
 const BENCH: Prop[] = [
-  { k: 'rect', x: 14, y: 148, w: 96, h: 7 },
+  { k: 'rect', x: 14, y: 148, w: 98, h: 7 },
   { k: 'line', pts: [[26, 155], [26, 184]] },
-  { k: 'line', pts: [[98, 155], [98, 184]] },
+  { k: 'line', pts: [[100, 155], [100, 184]] },
 ]
 const SEAT = (x: number, y: number, back = true): Prop[] => [
   { k: 'rect', x: x - 22, y, w: 44, h: 7 },
   { k: 'line', pts: [[x, y + 7], [x, 184]] },
-  ...(back ? [{ k: 'line', pts: [[x - 18, y], [x - 22, y - 56]], w: 7 } as Prop] : []),
+  ...(back ? [{ k: 'line', pts: [[x - 20, y], [x - 24, y - 58]], w: 7 } as Prop] : []),
 ]
-const PULLUP_BAR: Prop[] = [{ k: 'line', pts: [[50, 26], [170, 26]], w: 4 }]
-const TOWER = (x: number): Prop => ({ k: 'line', pts: [[x, 12], [x, 184]], w: 5 })
+const BAR_TOP = (y: number): Prop[] => [{ k: 'line', pts: [[56, y], [168, y]], w: 4 }]
+const TOWER = (x: number, top = 12): Prop => ({ k: 'line', pts: [[x, top], [x, 184]], w: 5 })
 
-// ---- lying on a bench (head left) --------------------------------------
-const LYING = { torso: 270, thigh: 98, shin: 184, foot: 90, anchor: { j: 'hip', x: 92, y: 141 } } as const
-const INCLINE = { torso: 302, thigh: 98, shin: 184, anchor: { j: 'hip', x: 100, y: 141 } } as const
-const INCLINE_BENCH: Prop[] = [
-  { k: 'line', pts: [[106, 150], [55, 118]], w: 8 },
-  { k: 'line', pts: [[96, 152], [96, 184]] },
-]
+// bench pressing: lying with the head to the left
+const LIE = { hip: [94, 141] as Vec, torso: 270, head: -6, ankle: [126, 181] as Vec }
+// incline bench: torso 32° above horizontal
+const INC = { hip: [102, 141] as Vec, torso: 302, head: -6, ankle: [134, 181] as Vec }
+
+// tempo presets [first transition, second transition]
+const LIFT_DOWN = [1.5, 0.9] // start at top: slow lowering, faster lift
+const LIFT_UP = [0.9, 1.4] // start at bottom: lift, then controlled lowering
 
 export const ANIMS: Record<string, AnimDef> = {
-  // ---- squats & lunges
+  // ---- squats & lunges ------------------------------------------------------
   squat: {
-    frames: [S({ torso: 5, uArm: 215, fArm: 20 }), S({ torso: 38, thigh: 100, shin: 205, uArm: 248, fArm: 53 })],
+    frames: [
+      S({ torso: 4, bar: SH(-5, -10), hand: SH(-4, -7) }),
+      S({ hip: [70, 141], torso: 40, bar: SH(-5, -10), hand: SH(-4, -7) }),
+    ],
     load: 'bb',
-    barAt: { j: 'shoulder', dx: -6, dy: 1 },
     plate: 13,
+    times: LIFT_DOWN,
   },
   frontsquat: {
-    frames: [S({ torso: 2, uArm: 80, fArm: 250 }), S({ torso: 18, thigh: 100, shin: 210, uArm: 96, fArm: 266 })],
+    frames: [
+      S({ torso: 2, bar: SH(-3, 12), hand: SH(2, 9), elbow: -1 }),
+      S({ hip: [79, 142], torso: 16, bar: SH(-3, 12), hand: SH(2, 9), elbow: -1 }),
+    ],
     load: 'bb',
-    barAt: { j: 'shoulder', dx: 12, dy: 1 },
     plate: 12,
+    times: LIFT_DOWN,
   },
   goblet: {
-    frames: [S({ torso: 2, uArm: 160, fArm: 25 }), S({ torso: 22, thigh: 100, shin: 210, uArm: 180, fArm: 45 })],
+    frames: [S({ torso: 3, hand: SH(-8, 12) }), S({ hip: [76, 142], torso: 22, hand: SH(-8, 12) })],
     load: 'db',
+    times: LIFT_DOWN,
   },
   bwsquat: {
-    frames: [S({ uArm: 92, fArm: 92 }), S({ torso: 36, thigh: 100, shin: 205, uArm: 96, fArm: 96 })],
+    frames: [S({ hand: SH(-2, 54) }), S({ hip: [70, 142], torso: 38, hand: SH(-2, 54) })],
     load: 'none',
+    times: LIFT_DOWN,
   },
   pistol: {
-    frames: [S({ thigh2: 150, shin2: 150, uArm: 92, fArm: 92 }), S({ torso: 42, thigh: 95, shin: 212, thigh2: 78, shin2: 82, uArm: 96, fArm: 96 })],
+    frames: [
+      S({ torso: 6, ankle2: [144, 150], hand: SH(-2, 54) }),
+      S({ hip: [74, 150], torso: 46, ankle2: [156, 152], hand: SH(-2, 54) }),
+    ],
     load: 'none',
+    times: [1.6, 1.1],
   },
   lunge: {
     frames: [
-      S({ thigh: 168, shin: 182, thigh2: 196, shin2: 200, anchor: { j: 'ankle', x: 112, y: 182 } }),
-      S({ thigh: 100, shin: 175, thigh2: 198, shin2: 262, foot2: 180, anchor: { j: 'ankle', x: 112, y: 182 } }),
+      S({ hip: [96, 104], ankle: [122, 181], ankle2: [70, 181], foot2: 128, hand: SIDES }),
+      S({ hip: [94, 141], ankle: [122, 181], ankle2: [70, 181], foot2: 150, hand: SIDES }),
     ],
     load: 'db',
+    times: LIFT_DOWN,
   },
   splitsquat: {
     frames: [
-      S({ thigh: 165, shin: 180, thigh2: 215, shin2: 255, foot2: 220, anchor: { j: 'ankle', x: 118, y: 182 } }),
-      S({ torso: 10, thigh: 98, shin: 172, thigh2: 192, shin2: 268, foot2: 230, anchor: { j: 'ankle', x: 118, y: 182 } }),
+      S({ hip: [97, 103], ankle: [118, 181], ankle2: [52, 145], foot2: 210, hand: SIDES }),
+      S({ hip: [94, 139], torso: 8, ankle: [118, 181], ankle2: [52, 145], foot2: 210, hand: SIDES }),
     ],
-    props: [{ k: 'rect', x: 18, y: 142, w: 34, h: 7 }, { k: 'line', pts: [[34, 149], [34, 184]] }],
+    props: [{ k: 'rect', x: 28, y: 149, w: 40, h: 7 }, { k: 'line', pts: [[48, 156], [48, 184]] }],
     load: 'db',
+    times: LIFT_DOWN,
   },
   stepup: {
     frames: [
-      S({ torso: 15, thigh: 115, shin: 178, thigh2: 190, shin2: 182, anchor: { j: 'ankle', x: 128, y: 160 } }),
-      S({ thigh: 180, shin: 180, thigh2: 140, shin2: 210, anchor: { j: 'ankle', x: 128, y: 160 } }),
+      S({ hip: [106, 112], torso: 14, ankle: [130, 157], ankle2: [92, 181], hand: SIDES }),
+      S({ hip: [128, 76], torso: 2, ankle: [130, 157], ankle2: [118, 140], hand: SIDES }),
     ],
-    props: [{ k: 'box', x: 108, y: 164, w: 52, h: 22 }],
+    props: [{ k: 'box', x: 110, y: 161, w: 54, h: 25 }],
     load: 'db',
+    times: [1.1, 1.1],
   },
   legpress: {
     frames: [
-      S({ torso: 312, thigh: 22, shin: 122, foot: 321, uArm: 160, fArm: 120, anchor: { j: 'hip', x: 70, y: 142 } }),
-      S({ torso: 312, thigh: 60, shin: 64, foot: 321, uArm: 160, fArm: 120, anchor: { j: 'hip', x: 70, y: 142 } }),
+      S({ hip: [70, 142], torso: 308, head: -10, ankle: [112, 116], foot: 322, hand: [80, 152] }),
+      S({ hip: [70, 142], torso: 308, head: -10, ankle: [140, 94], foot: 322, hand: [80, 152] }),
     ],
     props: [
-      { k: 'line', pts: [[62, 150], [32, 112]], w: 8 },
-      { k: 'rect', x: 52, y: 147, w: 30, h: 7 },
-      { k: 'line', pts: [[96, 170], [178, 96]], w: 3 },
-      { k: 'seg', j: 'ankle', a: 321, len: 40, dx: 3, dy: 3, w: 6 },
+      { k: 'line', pts: [[64, 150], [30, 108]], w: 8 },
+      { k: 'rect', x: 52, y: 146, w: 30, h: 7 },
+      { k: 'line', pts: [[100, 176], [182, 100]], w: 3 },
+      { k: 'seg', j: 'ankle', a: 322, len: 42, dx: 4, dy: 4, w: 6 },
     ],
     load: 'none',
+    times: LIFT_DOWN,
   },
   legext: {
     frames: [
-      S({ torso: -4, thigh: 90, shin: 182, uArm: 172, fArm: 150, anchor: { j: 'hip', x: 82, y: 132 } }),
-      S({ torso: -4, thigh: 90, shin: 96, foot: 10, uArm: 172, fArm: 150, anchor: { j: 'hip', x: 82, y: 132 } }),
+      S({ hip: [84, 133], torso: -4, ankle: [124, 174], hand: [84, 140] }),
+      S({ hip: [84, 133], torso: -4, ankle: [164, 124], foot: 12, hand: [84, 140] }),
     ],
-    props: [...SEAT(86, 135), { k: 'plate', j: 'ankle', dx: 2, dy: 6, r: 6 }],
+    props: [...SEAT(88, 136), { k: 'plate', j: 'ankle', dx: 2, dy: 6, r: 6 }],
     load: 'none',
+    times: LIFT_UP,
   },
   seatedlegcurl: {
     frames: [
-      S({ torso: -4, thigh: 90, shin: 98, foot: 10, uArm: 172, fArm: 150, anchor: { j: 'hip', x: 82, y: 132 } }),
-      S({ torso: -4, thigh: 90, shin: 205, uArm: 172, fArm: 150, anchor: { j: 'hip', x: 82, y: 132 } }),
+      S({ hip: [84, 133], torso: -4, ankle: [164, 124], foot: 12, hand: [84, 140] }),
+      S({ hip: [84, 133], torso: -4, ankle: [112, 170], hand: [84, 140] }),
     ],
-    props: [...SEAT(86, 135), { k: 'plate', j: 'ankle', dx: 4, dy: 2, r: 6 }],
+    props: [...SEAT(88, 136), { k: 'plate', j: 'ankle', dx: 5, dy: 1, r: 6 }],
     load: 'none',
+    times: LIFT_UP,
   },
   legcurl: {
     frames: [
-      S({ torso: 270, head: 262, thigh: 90, shin: 90, foot: 180, uArm: 180, fArm: 160, anchor: { j: 'hip', x: 100, y: 140 } }),
-      S({ torso: 270, head: 262, thigh: 92, shin: 8, foot: 100, uArm: 180, fArm: 160, anchor: { j: 'hip', x: 100, y: 140 } }),
+      S({ hip: [100, 140], torso: 270, head: 8, ankle: [181, 141], foot: 180, knee: 1, hand: [44, 158] }),
+      S({ hip: [100, 140], torso: 270, head: 8, ankle: [150, 102], foot: 100, knee: 1, hand: [44, 158] }),
     ],
     props: [
-      { k: 'rect', x: 24, y: 147, w: 132, h: 7 },
+      { k: 'rect', x: 24, y: 147, w: 138, h: 7 },
       { k: 'line', pts: [[40, 154], [40, 184]] },
-      { k: 'line', pts: [[140, 154], [140, 184]] },
+      { k: 'line', pts: [[146, 154], [146, 184]] },
       { k: 'plate', j: 'ankle', dx: 0, dy: -7, r: 6 },
     ],
     load: 'none',
+    times: LIFT_UP,
   },
   nordic: {
     frames: [
-      S({ thigh: 180, shin: 270, foot: 180, uArm: 160, fArm: 120, anchor: { j: 'knee', x: 80, y: 180 } }),
-      S({ torso: 58, thigh: 238, shin: 270, foot: 180, uArm: 120, fArm: 110, anchor: { j: 'knee', x: 80, y: 180 } }),
+      S({ hip: [80, 138], torso: 0, ankle: [40, 180], foot: 180, hand: SH(-14, 9) }),
+      S({ hip: [107, 148], torso: 42, ankle: [40, 180], foot: 180, hand: SH(-2, 50) }),
     ],
     load: 'none',
+    times: [2, 1.2],
   },
   calf: {
     frames: [
-      S({ foot: 76, uArm: 160, fArm: 130, anchor: { j: 'toe', x: 112, y: 175 } }),
-      S({ foot: 128, uArm: 160, fArm: 130, anchor: { j: 'toe', x: 112, y: 175 } }),
+      S({ hip: [99, 96], toe: [112, 176], foot: 74, hand: SIDES }),
+      S({ hip: [101, 83], toe: [112, 176], foot: 128, hand: SIDES }),
     ],
-    props: [{ k: 'box', x: 102, y: 177, w: 44, h: 9 }],
+    props: [{ k: 'box', x: 102, y: 177, w: 46, h: 9 }],
     load: 'none',
+    times: [0.8, 1.2],
+    holds: [0.2, 0.5],
   },
   seatedcalf: {
     frames: [
-      S({ thigh: 90, shin: 180, foot: 76, uArm: 150, fArm: 110, anchor: { j: 'toe', x: 128, y: 170 } }),
-      S({ thigh: 90, shin: 180, foot: 124, uArm: 150, fArm: 110, anchor: { j: 'toe', x: 128, y: 170 } }),
+      S({ hip: [76, 137], toe: [130, 176], foot: 74, hand: [96, 128] }),
+      S({ hip: [76, 137], toe: [130, 176], foot: 124, hand: [96, 125] }),
     ],
-    props: [{ k: 'box', x: 116, y: 172, w: 30, h: 14 }, ...SEAT(78, 136, false), { k: 'plate', j: 'knee', dx: 2, dy: -9, r: 6 }],
+    props: [{ k: 'box', x: 118, y: 177, w: 32, h: 9 }, ...SEAT(76, 140, false), { k: 'plate', j: 'knee', dx: 2, dy: -9, r: 6 }],
     load: 'none',
+    times: [0.8, 1.2],
+    holds: [0.2, 0.5],
   },
 
-  // ---- hinges
+  // ---- hinges ----------------------------------------------------------------
   deadlift: {
-    frames: [S({ torso: 56, thigh: 103, shin: 200 }), S({ torso: -2 })],
+    frames: [S({ hip: [72, 134], torso: 58, hand: [104, 166] }), S({ hip: [98, 99], torso: -2, hand: [101, 104] })],
     load: 'bb',
-    hold: 0.5,
+    times: LIFT_UP,
+    holds: [0.5, 0.4],
   },
   rackpull: {
-    frames: [S({ torso: 40, thigh: 150, shin: 190 }), S({ torso: -2 })],
+    frames: [S({ hip: [84, 115], torso: 42, hand: [104, 140] }), S({ hip: [98, 99], torso: -2, hand: [101, 104] })],
+    props: [{ k: 'line', pts: [[150, 40], [150, 184]], w: 5 }, { k: 'line', pts: [[140, 148], [156, 148]], w: 4 }],
     load: 'bb',
-    props: [{ k: 'line', pts: [[150, 40], [150, 184]], w: 5 }],
+    times: LIFT_UP,
   },
   rdl: {
-    frames: [S({ torso: -2 }), S({ torso: 70, thigh: 128, shin: 190 })],
+    frames: [S({ hip: [98, 99], torso: -2, hand: [101, 104] }), S({ hip: [72, 106], torso: 74, hand: [108, 152] })],
     load: 'bb',
     plate: 13,
+    times: [1.6, 1.1],
   },
   goodmorning: {
-    frames: [S({ torso: 3, uArm: 215, fArm: 20 }), S({ torso: 72, thigh: 165, shin: 188, uArm: 282, fArm: 88 })],
+    frames: [
+      S({ torso: 4, bar: SH(-5, -10), hand: SH(-4, -7) }),
+      S({ hip: [80, 104], torso: 78, bar: SH(-5, -10), hand: SH(-4, -7) }),
+    ],
     load: 'bb',
-    barAt: { j: 'shoulder', dx: -7, dy: 1 },
     plate: 12,
+    times: [1.6, 1.1],
   },
   kbswing: {
-    frames: [S({ torso: 62, thigh: 140, shin: 195, uArm: 168, fArm: 166 }), S({ torso: -3, uArm: 86, fArm: 86 })],
+    frames: [S({ hip: [70, 118], torso: 62, hand: [86, 150] }), S({ hip: [97, 99], torso: -4, hand: [150, 58] })],
     load: 'kb',
-    speed: 0.7,
-    hold: 0.1,
+    times: [0.55, 0.55],
+    holds: [0.05, 0.1],
   },
   hipthrust: {
     frames: [
-      S({ torso: 292, head: 300, thigh: 48, shin: 172, uArm: 220, fArm: 250, anchor: { j: 'ankle', x: 136, y: 182 } }),
-      S({ torso: 272, head: 300, thigh: 86, shin: 190, uArm: 220, fArm: 250, anchor: { j: 'ankle', x: 136, y: 182 } }),
+      S({ hip: [92, 170], torso: 301, head: 20, ankle: [140, 181], hand: HP(2, 14) }),
+      S({ hip: [100, 140], torso: 270, head: 30, ankle: [140, 181], hand: HP(2, 14) }),
     ],
-    props: [
-      { k: 'rect', x: 18, y: 148, w: 44, h: 8 },
-      { k: 'line', pts: [[40, 156], [40, 184]] },
-    ],
+    props: [{ k: 'rect', x: 18, y: 148, w: 44, h: 8 }, { k: 'line', pts: [[40, 156], [40, 184]] }],
     load: 'bb',
-    barAt: { j: 'hip', dx: 4, dy: -12 },
-    plate: 14,
+    plate: 13,
+    times: LIFT_UP,
+    holds: [0.3, 0.6],
   },
   kickback: {
     frames: [
-      S({ torso: 28, thigh: 172, shin: 185, uArm: 120, fArm: 100, anchor: { j: 'ankle2', x: 100, y: 182 } }),
-      S({ torso: 28, thigh: 242, shin: 232, uArm: 120, fArm: 100, thigh2: 172, shin2: 185, anchor: { j: 'ankle2', x: 100, y: 182 } }),
+      S({ hip: [92, 102], torso: 28, ankle: [98, 181], ankle2: [100, 181], hand: [142, 96] }),
+      S({ hip: [92, 102], torso: 28, ankle: [36, 128], foot: 140, knee: 1, ankle2: [100, 181], hand: [142, 96] }),
     ],
-    props: [TOWER(176), { k: 'pulley', at: [170, 172] }, { k: 'cable', from: [170, 172], j: 'ankle' }],
+    props: [TOWER(178), { k: 'pulley', at: [172, 174] }, { k: 'cable', from: [172, 174], j: 'ankle' }],
     load: 'none',
+    times: LIFT_UP,
   },
   hyper: {
     frames: [
-      S({ torso: 205, head: 200, thigh: 122, shin: 122, foot: 30, uArm: 300, fArm: 300, anchor: { j: 'hip', x: 96, y: 112 } }),
-      S({ torso: 300, head: 300, thigh: 122, shin: 122, foot: 30, uArm: 120, fArm: 80, anchor: { j: 'hip', x: 96, y: 112 } }),
+      S({ hip: [96, 112], torso: 205, head: -10, ankle: [152, 166], foot: 30, hand: SH(-10, 7) }),
+      S({ hip: [96, 112], torso: 304, head: 0, ankle: [152, 166], foot: 30, hand: SH(-10, 7) }),
     ],
     props: [
-      { k: 'line', pts: [[90, 122], [150, 168], [150, 184]], w: 5 },
-      { k: 'rect', x: 84, y: 116, w: 22, h: 7 },
+      { k: 'line', pts: [[92, 124], [152, 172], [152, 184]], w: 5 },
+      { k: 'rect', x: 86, y: 117, w: 22, h: 7 },
     ],
     load: 'none',
+    times: LIFT_UP,
   },
 
-  // ---- pressing
+  // ---- pressing ----------------------------------------------------------------
   bench: {
-    frames: [S({ ...LYING, uArm: 152, fArm: 2 }), S({ ...LYING, uArm: 4, fArm: 4 })],
+    frames: [S({ ...LIE, hand: [50, 84] }), S({ ...LIE, hand: [54, 127] })],
     props: BENCH,
     load: 'bb',
     plate: 14,
+    times: LIFT_DOWN,
   },
   incline: {
-    frames: [S({ ...INCLINE, uArm: 168, fArm: 22 }), S({ ...INCLINE, uArm: 14, fArm: 14 })],
-    props: INCLINE_BENCH,
+    frames: [S({ ...INC, hand: [56, 62] }), S({ ...INC, hand: [68, 104] })],
+    props: [{ k: 'line', pts: [[108, 150], [52, 115]], w: 8 }, { k: 'line', pts: [[96, 154], [96, 184]] }],
     load: 'bb',
     plate: 14,
+    times: LIFT_DOWN,
   },
   dbfly: {
-    frames: [S({ ...LYING, uArm: 118, fArm: 132 }), S({ ...LYING, uArm: 6, fArm: 356 })],
+    frames: [S({ ...LIE, hand: [46, 86] }), S({ ...LIE, hand: [46, 140], elbow: 1 })],
     props: BENCH,
     load: 'db',
+    times: LIFT_DOWN,
   },
   skullcrusher: {
-    frames: [S({ ...LYING, uArm: 345, fArm: 258 }), S({ ...LYING, uArm: 345, fArm: 350 })],
+    frames: [S({ ...LIE, hand: [40, 84] }), S({ ...LIE, hand: [22, 122] })],
     props: BENCH,
     load: 'bb',
     plate: 9,
+    times: LIFT_DOWN,
   },
   pullover: {
-    frames: [S({ ...LYING, uArm: 256, fArm: 262 }), S({ ...LYING, uArm: 356, fArm: 356 })],
+    frames: [S({ ...LIE, hand: [44, 85] }), S({ ...LIE, hand: [-8, 150] })],
     props: BENCH,
     load: 'db',
+    times: LIFT_DOWN,
   },
   ohp: {
-    frames: [S({ uArm: 160, fArm: 350 }), S({ uArm: 4, fArm: 2 })],
+    frames: [S({ hand: SH(1, 8) }), S({ hand: SH(55, 1) })],
     load: 'bb',
-    plate: 14,
+    plate: 13,
+    times: LIFT_UP,
   },
   dbpress: {
-    frames: [S({ uArm: 165, fArm: 355 }), S({ uArm: 6, fArm: 4 })],
+    frames: [S({ hand: SH(2, 7) }), S({ hand: SH(55, 2) })],
     load: 'db',
+    times: LIFT_UP,
   },
   machinepress: {
     frames: [
-      S({ torso: -6, thigh: 90, shin: 180, uArm: 205, fArm: 82, anchor: { j: 'hip', x: 76, y: 132 } }),
-      S({ torso: -6, thigh: 90, shin: 180, uArm: 86, fArm: 86, anchor: { j: 'hip', x: 76, y: 132 } }),
+      S({ hip: [78, 133], torso: -6, ankle: [118, 177], hand: SH(-4, 10) }),
+      S({ hip: [78, 133], torso: -6, ankle: [118, 177], hand: SH(-4, 55) }),
     ],
-    props: [...SEAT(80, 135), { k: 'plate', j: 'hand', r: 4 }],
+    props: [...SEAT(80, 136), { k: 'plate', j: 'hand', r: 4 }],
     load: 'none',
+    times: LIFT_UP,
   },
   pushup: {
     frames: [
-      S({ torso: 76, head: 80, thigh: 256, shin: 256, foot: 180, uArm: 180, fArm: 180, anchor: { j: 'hand', x: 150, y: 184 } }),
-      S({ torso: 85, head: 88, thigh: 266, shin: 266, foot: 180, uArm: 232, fArm: 168, anchor: { j: 'hand', x: 150, y: 184 } }),
+      S({ hip: [109, 138], torso: 69, head: 4, toe: [30, 182], foot: 178, hand: [146, 181] }),
+      S({ hip: [112, 165], torso: 87, head: 6, toe: [30, 182], foot: 178, hand: [146, 181] }),
     ],
     load: 'none',
+    times: [1.1, 0.8],
   },
   dip: {
     frames: [
-      S({ torso: 6, thigh: 172, shin: 215, uArm: 180, fArm: 180, anchor: { j: 'hand', x: 104, y: 108 } }),
-      S({ torso: 24, thigh: 160, shin: 220, uArm: 285, fArm: 180, anchor: { j: 'hand', x: 104, y: 108 } }),
+      S({ hip: [100, 113], torso: 6, ankle: [80, 178], hand: [106, 120] }),
+      S({ hip: [94, 140], torso: 24, ankle: [74, 203], hand: [106, 120] }),
     ],
-    props: [{ k: 'line', pts: [[70, 110], [140, 110]], w: 4 }, { k: 'line', pts: [[132, 110], [132, 184]] }],
-    floor: false,
+    props: [{ k: 'line', pts: [[80, 122], [136, 122]], w: 4 }, { k: 'line', pts: [[130, 122], [130, 210]] }],
     load: 'none',
+    floor: false,
+    times: LIFT_DOWN,
   },
   benchdip: {
     frames: [
-      S({ thigh: 90, shin: 175, uArm: 200, fArm: 195, anchor: { j: 'hand', x: 74, y: 142 } }),
-      S({ thigh: 82, shin: 165, uArm: 290, fArm: 185, anchor: { j: 'hand', x: 74, y: 142 } }),
+      S({ hip: [66, 124], torso: 0, ankle: [126, 181], hand: [58, 130] }),
+      S({ hip: [68, 152], torso: 2, ankle: [126, 181], hand: [58, 130] }),
     ],
-    props: [{ k: 'rect', x: 30, y: 144, w: 50, h: 7 }, { k: 'line', pts: [[54, 151], [54, 184]] }],
-    floor: false,
+    props: [{ k: 'rect', x: 14, y: 132, w: 52, h: 7 }, { k: 'line', pts: [[38, 139], [38, 184]] }],
     load: 'none',
+    times: LIFT_DOWN,
   },
 
-  // ---- pulling
+  // ---- pulling -------------------------------------------------------------------
   pullup: {
     frames: [
-      S({ thigh: 176, shin: 198, uArm: 2, fArm: 0, anchor: { j: 'hand', x: 110, y: 26 } }),
-      S({ thigh: 168, shin: 205, uArm: 160, fArm: 8, anchor: { j: 'hand', x: 110, y: 26 } }),
+      S({ hip: [108, 133], torso: 0, ankle: [100, 213], hand: [110, 26] }),
+      S({ hip: [100, 96], torso: 4, ankle: [90, 175], hand: [110, 26] }),
     ],
-    props: PULLUP_BAR,
-    floor: false,
+    props: BAR_TOP(26),
     load: 'none',
-    hold: 0.45,
+    floor: false,
+    times: LIFT_UP,
+    holds: [0.4, 0.4],
   },
   invertedrow: {
     frames: [
-      S({ torso: 66, head: 70, thigh: 246, shin: 246, foot: 160, uArm: 8, fArm: 8, anchor: { j: 'hand', x: 132, y: 104 } }),
-      S({ torso: 66, head: 70, thigh: 246, shin: 246, foot: 160, uArm: 228, fArm: 18, anchor: { j: 'hand', x: 132, y: 104 } }),
+      S({ hip: [81, 166], torso: 81, head: 4, ankle: [0, 178], foot: 160, hand: [134, 104] }),
+      S({ hip: [84, 140], torso: 66, head: 6, ankle: [0, 178], foot: 160, hand: [134, 104] }),
     ],
-    props: [{ k: 'line', pts: [[100, 104], [176, 104]], w: 4 }, { k: 'line', pts: [[170, 104], [170, 184]] }],
-    floor: false,
+    props: [{ k: 'line', pts: [[104, 104], [176, 104]], w: 4 }, { k: 'line', pts: [[170, 104], [170, 184]] }],
     load: 'none',
+    times: LIFT_UP,
   },
   row: {
-    frames: [S({ torso: 66, thigh: 155, shin: 192 }), S({ torso: 66, thigh: 155, shin: 192, uArm: 228, fArm: 160 })],
+    frames: [S({ hip: [70, 112], torso: 68, hand: [110, 152] }), S({ hip: [70, 112], torso: 68, hand: [96, 122] })],
     load: 'bb',
     plate: 13,
+    times: LIFT_UP,
   },
   pulldown: {
     frames: [
-      S({ torso: -6, thigh: 90, shin: 180, uArm: 8, fArm: 4, anchor: { j: 'hip', x: 92, y: 142 } }),
-      S({ torso: -10, thigh: 90, shin: 180, uArm: 196, fArm: 22, anchor: { j: 'hip', x: 92, y: 142 } }),
+      S({ hip: [92, 142], torso: -8, ankle: [128, 180], hand: [100, 30] }),
+      S({ hip: [92, 142], torso: -12, ankle: [128, 180], hand: SH(0, 13) }),
     ],
     props: [
-      { k: 'rect', x: 74, y: 145, w: 40, h: 7 },
-      { k: 'line', pts: [[94, 152], [94, 184]] },
-      { k: 'rect', x: 118, y: 124, w: 18, h: 6 },
-      { k: 'pulley', at: [108, 10] },
-      { k: 'cable', from: [108, 10], j: 'hand' },
+      { k: 'rect', x: 72, y: 145, w: 40, h: 7 },
+      { k: 'line', pts: [[92, 152], [92, 184]] },
+      { k: 'rect', x: 116, y: 124, w: 20, h: 6 },
+      { k: 'pulley', at: [100, 8] },
+      { k: 'cable', from: [100, 8], j: 'hand' },
       { k: 'plate', j: 'hand', r: 4 },
     ],
     load: 'none',
+    times: LIFT_UP,
   },
   cablerow: {
     frames: [
-      S({ torso: 18, thigh: 80, shin: 98, foot: 0, uArm: 86, fArm: 86, anchor: { j: 'hip', x: 70, y: 160 } }),
-      S({ torso: -6, thigh: 80, shin: 98, foot: 0, uArm: 205, fArm: 94, anchor: { j: 'hip', x: 70, y: 160 } }),
+      S({ hip: [70, 160], torso: 20, ankle: [146, 160], foot: 0, hand: [150, 118] }),
+      S({ hip: [70, 160], torso: -6, ankle: [146, 160], foot: 0, hand: SH(-22, 18) }),
     ],
     props: [
       { k: 'rect', x: 50, y: 163, w: 40, h: 7 },
-      { k: 'line', pts: [[156, 130], [156, 184]], w: 4 },
-      { k: 'pulley', at: [184, 150] },
-      { k: 'cable', from: [184, 150], j: 'hand' },
+      { k: 'line', pts: [[156, 132], [156, 184]], w: 4 },
+      { k: 'pulley', at: [184, 130] },
+      { k: 'cable', from: [184, 130], j: 'hand' },
       { k: 'plate', j: 'hand', r: 4 },
     ],
     load: 'none',
+    times: LIFT_UP,
   },
   straightarm: {
-    frames: [S({ torso: 18, uArm: 62, fArm: 62 }), S({ torso: 18, uArm: 172, fArm: 172 })],
-    props: [TOWER(176), { k: 'pulley', at: [170, 28] }, { k: 'cable', from: [170, 28], j: 'hand' }, { k: 'plate', j: 'hand', r: 4 }],
+    frames: [S({ hip: [94, 99], torso: 14, hand: [150, 24] }), S({ hip: [94, 99], torso: 14, hand: [104, 106] })],
+    props: [TOWER(178), { k: 'pulley', at: [172, 22] }, { k: 'cable', from: [172, 22], j: 'hand' }, { k: 'plate', j: 'hand', r: 4 }],
     load: 'none',
+    times: LIFT_UP,
   },
   facepull: {
-    frames: [S({ uArm: 78, fArm: 78 }), S({ uArm: 262, fArm: 52 })],
-    props: [TOWER(176), { k: 'pulley', at: [170, 58] }, { k: 'cable', from: [170, 58], j: 'hand' }, { k: 'plate', j: 'hand', r: 4 }],
+    frames: [S({ hand: SH(0, 54) }), S({ hand: SH(16, 10), elbow: -1 })],
+    props: [TOWER(178), { k: 'pulley', at: [172, 34] }, { k: 'cable', from: [172, 34], j: 'hand' }, { k: 'plate', j: 'hand', r: 4 }],
     load: 'none',
+    times: LIFT_UP,
   },
   shrug: {
     frames: [F(), F({ shrug: 8 })],
     load: 'db',
-    speed: 0.8,
+    times: [0.7, 1.1],
+    holds: [0.2, 0.5],
   },
   uprightrow: {
     frames: [F({ uArm: 192, fArm: 186 }), F({ uArm: 108, fArm: 222 })],
     load: 'bb',
+    times: LIFT_UP,
   },
   hangraise: {
-    frames: [
-      S({ uArm: 2, fArm: 0, anchor: { j: 'hand', x: 104, y: 26 } }),
-      S({ uArm: 6, fArm: 0, thigh: 92, shin: 92, anchor: { j: 'hand', x: 104, y: 26 } }),
-    ],
-    props: PULLUP_BAR,
-    floor: false,
+    frames: [S({ hip: [104, 133], ankle: [104, 214], hand: [106, 26] }), S({ hip: [104, 133], ankle: [184, 128], hand: [106, 26] })],
+    props: BAR_TOP(26),
     load: 'none',
+    floor: false,
+    times: LIFT_UP,
   },
   kneeraise: {
-    frames: [
-      S({ uArm: 2, fArm: 0, anchor: { j: 'hand', x: 104, y: 26 } }),
-      S({ uArm: 6, fArm: 0, thigh: 80, shin: 178, anchor: { j: 'hand', x: 104, y: 26 } }),
-    ],
-    props: PULLUP_BAR,
-    floor: false,
+    frames: [S({ hip: [104, 133], ankle: [104, 214], hand: [106, 26] }), S({ hip: [104, 133], ankle: [142, 150], hand: [106, 26] })],
+    props: BAR_TOP(26),
     load: 'none',
+    floor: false,
+    times: LIFT_UP,
   },
 
-  // ---- arms & shoulders
+  // ---- arms & shoulders ----------------------------------------------------------
   curl: {
-    frames: [S({ uArm: 178, fArm: 176 }), S({ uArm: 172, fArm: 22 })],
+    frames: [S({ hand: [100, 105] }), S({ hand: [114, 62] })],
     load: 'db',
+    times: LIFT_UP,
   },
   bbcurl: {
-    frames: [S({ uArm: 178, fArm: 176 }), S({ uArm: 172, fArm: 22 })],
+    frames: [S({ hand: [100, 105] }), S({ hand: [114, 62] })],
     load: 'bb',
     plate: 9,
+    times: LIFT_UP,
   },
   pushdown: {
-    frames: [S({ torso: 6, uArm: 176, fArm: 62 }), S({ torso: 6, uArm: 176, fArm: 172 })],
-    props: [TOWER(176), { k: 'pulley', at: [170, 18] }, { k: 'cable', from: [170, 18], j: 'hand' }, { k: 'plate', j: 'hand', r: 4 }],
+    frames: [S({ torso: 6, hand: [120, 70] }), S({ torso: 6, hand: [104, 106] })],
+    props: [TOWER(178), { k: 'pulley', at: [172, 16] }, { k: 'cable', from: [172, 16], j: 'hand' }, { k: 'plate', j: 'hand', r: 4 }],
     load: 'none',
+    times: LIFT_UP,
   },
   ohtext: {
-    frames: [S({ uArm: 352, fArm: 196 }), S({ uArm: 356, fArm: 2 })],
+    frames: [S({ hand: [82, 40] }), S({ hand: [94, -7] })],
     load: 'db',
+    times: LIFT_UP,
   },
   raise: {
     frames: [F({ uArm: 172, fArm: 172 }), F({ uArm: 96, fArm: 94 })],
     load: 'db',
+    times: LIFT_UP,
   },
   frontraise: {
-    frames: [S({ uArm: 176, fArm: 176 }), S({ uArm: 88, fArm: 86 })],
+    frames: [S({ hand: [100, 105] }), S({ hand: [152, 52] })],
     load: 'db',
+    times: LIFT_UP,
   },
   reversefly: {
     frames: [F({ uArm: 196, fArm: 206 }), F({ uArm: 96, fArm: 96 })],
     load: 'db',
+    times: LIFT_UP,
   },
   fly: {
     frames: [F({ uArm: 100, fArm: 112 }), F({ uArm: 152, fArm: 214 })],
     props: [TOWER(10), TOWER(190), { k: 'pulley', at: [16, 46] }, { k: 'pulley', at: [184, 46] }, { k: 'cable', from: [16, 46], j: 'handL' }, { k: 'cable', from: [184, 46], j: 'handR' }],
     load: 'none',
+    times: LIFT_UP,
   },
 
-  // ---- core
+  // ---- core ------------------------------------------------------------------------
   crunch: {
     frames: [
-      S({ torso: 270, head: 276, thigh: 42, shin: 150, uArm: 60, fArm: 300, anchor: { j: 'hip', x: 104, y: 176 } }),
-      S({ torso: 302, head: 318, thigh: 42, shin: 150, uArm: 92, fArm: 332, anchor: { j: 'hip', x: 104, y: 176 } }),
+      S({ hip: [104, 176], torso: 270, head: 4, ankle: [142, 181], hand: SH(-12, 9) }),
+      S({ hip: [104, 176], torso: 300, head: 16, ankle: [142, 181], hand: SH(-12, 9) }),
     ],
-    props: [{ k: 'rect', x: 20, y: 182, w: 160, h: 4 }],
     load: 'none',
+    times: [0.8, 1.1],
   },
   situp: {
     frames: [
-      S({ torso: 270, head: 276, thigh: 42, shin: 150, uArm: 60, fArm: 300, anchor: { j: 'hip', x: 104, y: 176 } }),
-      S({ torso: 350, head: 0, thigh: 42, shin: 150, uArm: 140, fArm: 20, anchor: { j: 'hip', x: 104, y: 176 } }),
+      S({ hip: [104, 176], torso: 270, head: 4, ankle: [142, 181], hand: SH(-12, 9) }),
+      S({ hip: [104, 176], torso: 352, head: 10, ankle: [142, 181], hand: SH(-12, 9) }),
     ],
     load: 'none',
+    times: [1, 1.2],
   },
   cablecrunch: {
     frames: [
-      S({ torso: 8, thigh: 180, shin: 270, foot: 180, uArm: 22, fArm: 200, anchor: { j: 'knee', x: 96, y: 180 } }),
-      S({ torso: 62, head: 92, thigh: 176, shin: 270, foot: 180, uArm: 76, fArm: 254, anchor: { j: 'knee', x: 96, y: 180 } }),
+      S({ hip: [96, 138], torso: 8, ankle: [56, 180], foot: 180, hand: SH(8, 7) }),
+      S({ hip: [98, 140], torso: 64, head: 20, ankle: [56, 180], foot: 180, hand: SH(8, 7) }),
     ],
-    props: [TOWER(176), { k: 'pulley', at: [150, 12] }, { k: 'cable', from: [150, 12], j: 'hand' }],
+    props: [TOWER(178), { k: 'pulley', at: [150, 10] }, { k: 'cable', from: [150, 10], j: 'hand' }],
     load: 'none',
+    times: [0.9, 1.3],
   },
   plank: {
     frames: [
-      S({ torso: 80, head: 84, thigh: 259, shin: 259, foot: 180, uArm: 180, fArm: 90, anchor: { j: 'elbow', x: 140, y: 180 } }),
-      S({ torso: 81, head: 86, thigh: 260, shin: 260, foot: 180, uArm: 180, fArm: 90, anchor: { j: 'elbow', x: 140, y: 180 } }),
+      S({ hip: [113, 157], torso: 83, head: 2, toe: [32, 182], foot: 178, hand: [190, 180], elbow: 1 }),
+      S({ hip: [113, 155], torso: 82, head: 2, toe: [32, 182], foot: 178, hand: [190, 180], elbow: 1 }),
     ],
     load: 'none',
-    speed: 1.6,
+    times: [1.8, 1.8],
+    holds: [0.2, 0.2],
   },
   mountainclimber: {
     frames: [
-      S({ torso: 74, head: 80, thigh: 255, shin: 255, foot: 180, thigh2: 128, shin2: 232, uArm: 180, fArm: 180, anchor: { j: 'hand', x: 150, y: 184 } }),
-      S({ torso: 74, head: 80, thigh: 128, shin: 232, thigh2: 255, shin2: 255, foot2: 180, uArm: 180, fArm: 180, anchor: { j: 'hand', x: 150, y: 184 } }),
+      S({ hip: [104, 140], torso: 72, head: 4, toe: [34, 182], foot: 178, toe2: [118, 182], foot2: 160, hand: [148, 181] }),
+      S({ hip: [104, 140], torso: 72, head: 4, toe: [118, 182], foot: 160, toe2: [34, 182], foot2: 178, hand: [148, 181] }),
     ],
     load: 'none',
-    speed: 0.45,
-    hold: 0.05,
+    times: [0.35, 0.35],
+    holds: [0.05, 0.05],
   },
   abwheel: {
     frames: [
-      S({ torso: 30, thigh: 180, shin: 270, foot: 180, uArm: 150, fArm: 156, anchor: { j: 'knee', x: 58, y: 180 } }),
-      S({ torso: 80, thigh: 120, shin: 270, foot: 180, uArm: 92, fArm: 92, anchor: { j: 'knee', x: 58, y: 180 } }),
+      S({ hip: [62, 137], torso: 32, ankle: [20, 180], foot: 180, hand: [100, 172] }),
+      S({ hip: [84, 150], torso: 80, head: 4, ankle: [20, 180], foot: 180, hand: [180, 172] }),
     ],
-    props: [{ k: 'plate', j: 'hand', r: 7, dy: 3 }],
+    props: [{ k: 'plate', j: 'hand', r: 7, dy: 2 }],
     load: 'none',
+    times: [1.4, 1.1],
   },
   twist: {
-    frames: [
-      F({ uArm: 48, fArm: 48, uArmL: 70, fArmL: 70, lean: -6 }),
-      F({ uArm: 210, fArm: 210, uArmL: 228, fArmL: 228, lean: 6 }),
-    ],
+    frames: [F({ uArm: 48, fArm: 48, uArmL: 70, fArmL: 70, lean: -6 }), F({ uArm: 210, fArm: 210, uArmL: 228, fArmL: 228, lean: 6 })],
     props: [{ k: 'pulley', at: [176, 30] }, { k: 'cable', from: [176, 30], j: 'handR' }],
     load: 'none',
+    times: [0.9, 1.2],
   },
 
-  // ---- olympic & power
+  // ---- olympic & power ---------------------------------------------------------------
   clean: {
-    frames: [S({ anchor: { j: 'toe', x: 112, y: 183 }, torso: 56, thigh: 103, shin: 200 }), S({ anchor: { j: 'toe', x: 112, y: 183 }, torso: -6, foot: 125, uArm: 180, fArm: 180 }), S({ anchor: { j: 'toe', x: 112, y: 183 }, torso: 10, thigh: 125, shin: 202, uArm: 82, fArm: 252 })],
+    frames: [
+      S({ hip: [72, 134], torso: 58, hand: [104, 166] }),
+      S({ hip: [101, 94], torso: -8, toe: [111, 182], foot: 125, hand: [103, 108] }),
+      S({ hip: [79, 140], torso: 14, bar: SH(-3, 12), hand: SH(2, 9), elbow: -1 }),
+    ],
+    plate: 12,
     load: 'bb',
     mode: 'cycle',
-    speed: 0.6,
-    hold: 0.4,
+    times: [0.7, 0.35, 1.2],
+    holds: [0.4, 0.05, 0.6],
   },
   snatch: {
-    frames: [S({ anchor: { j: 'toe', x: 112, y: 183 }, torso: 56, thigh: 103, shin: 200, uArm: 186, fArm: 186 }), S({ anchor: { j: 'toe', x: 112, y: 183 }, torso: -6, foot: 125, uArm: 176, fArm: 176 }), S({ anchor: { j: 'toe', x: 112, y: 183 }, torso: 14, thigh: 105, shin: 212, uArm: 350, fArm: 352 })],
+    frames: [
+      S({ hip: [70, 134], torso: 60, hand: [106, 166] }),
+      S({ hip: [101, 94], torso: -8, toe: [111, 182], foot: 125, hand: [103, 102] }),
+      S({ hip: [76, 140], torso: 16, hand: SH(56, -4) }),
+    ],
     load: 'bb',
     mode: 'cycle',
-    speed: 0.6,
-    hold: 0.4,
+    times: [0.7, 0.4, 1.2],
+    holds: [0.4, 0.05, 0.6],
   },
   thruster: {
-    frames: [S({ torso: 18, thigh: 100, shin: 210, uArm: 96, fArm: 266 }), S({ uArm: 4, fArm: 2 })],
+    frames: [S({ hip: [79, 142], torso: 16, bar: SH(-3, 12), hand: SH(2, 9), elbow: -1 }), S({ hand: SH(55, 1) })],
     load: 'bb',
-    plate: 13,
-    speed: 0.8,
+    plate: 12,
+    times: [0.8, 1.2],
   },
   boxjump: {
     frames: [
-      S({ torso: 38, thigh: 128, shin: 200, uArm: 232, fArm: 222, anchor: { j: 'ankle', x: 64, y: 182 } }),
-      S({ torso: 12, thigh: 100, shin: 182, uArm: 30, fArm: 40, anchor: { j: 'ankle', x: 104, y: 128 } }),
-      S({ torso: 26, thigh: 118, shin: 200, uArm: 96, fArm: 96, anchor: { j: 'ankle', x: 132, y: 150 } }),
+      S({ hip: [72, 126], torso: 42, hand: [58, 128] }),
+      S({ hip: [110, 92], torso: 12, ankle: [120, 150], hand: [146, 40] }),
+      S({ hip: [116, 120], torso: 28, ankle: [140, 149], hand: SH(-2, 52) }),
     ],
-    props: [{ k: 'box', x: 112, y: 152, w: 56, h: 34 }],
+    props: [{ k: 'box', x: 118, y: 153, w: 56, h: 33 }],
     load: 'none',
     mode: 'cycle',
-    speed: 0.5,
-    hold: 0.35,
+    times: [0.45, 0.45, 1],
+    holds: [0.3, 0, 0.5],
   },
 
-  // ---- cardio
+  // ---- cardio -------------------------------------------------------------------------
   run: {
     frames: [
-      S({ torso: 10, thigh: 140, shin: 196, thigh2: 208, shin2: 258, foot2: 170, uArm: 218, fArm: 150, uArm2: 140, fArm2: 62, anchor: { j: 'hip', x: 100, y: 98 } }),
-      S({ torso: 10, thigh: 208, shin: 258, foot: 170, thigh2: 140, shin2: 196, uArm: 140, fArm: 62, uArm2: 218, fArm2: 150, anchor: { j: 'hip', x: 100, y: 96 } }),
+      S({ hip: [100, 98], torso: 10, ankle: [128, 168], ankle2: [62, 150], knee2: -1, hand: [82, 104], hand2: [126, 76] }),
+      S({ hip: [100, 95], torso: 10, ankle: [62, 150], ankle2: [128, 168], hand: [126, 76], hand2: [82, 104] }),
     ],
     load: 'none',
-    speed: 0.38,
-    hold: 0,
+    floor: true,
+    times: [0.36, 0.36],
+    holds: [0, 0],
   },
   carry: {
     frames: [
-      S({ thigh: 165, shin: 185, thigh2: 196, shin2: 200, anchor: { j: 'hip', x: 100, y: 101 } }),
-      S({ thigh: 196, shin: 200, thigh2: 165, shin2: 185, anchor: { j: 'hip', x: 100, y: 101 } }),
+      S({ hip: [100, 100], ankle: [114, 181], ankle2: [86, 181], hand: SIDES }),
+      S({ hip: [100, 100], ankle: [86, 181], ankle2: [114, 181], hand: SIDES }),
     ],
     load: 'db',
-    speed: 0.55,
-    hold: 0,
+    times: [0.5, 0.5],
+    holds: [0, 0],
   },
   stairs: {
     frames: [
-      S({ torso: 12, thigh: 130, shin: 190, thigh2: 178, shin2: 186, uArm: 150, fArm: 110, anchor: { j: 'hip', x: 96, y: 104 } }),
-      S({ torso: 12, thigh: 178, shin: 186, thigh2: 130, shin2: 190, uArm: 150, fArm: 110, anchor: { j: 'hip', x: 96, y: 100 } }),
+      S({ hip: [96, 102], torso: 10, ankle: [118, 166], ankle2: [92, 181], hand: [132, 104] }),
+      S({ hip: [96, 99], torso: 10, ankle: [92, 181], ankle2: [118, 166], hand: [132, 104] }),
     ],
-    props: [{ k: 'line', pts: [[40, 184], [40, 168], [80, 168], [80, 152], [120, 152], [120, 136], [160, 136]], w: 3 }],
+    props: [{ k: 'line', pts: [[40, 184], [40, 170], [80, 170], [80, 156], [120, 156]], w: 3 }],
     load: 'none',
-    speed: 0.6,
-    hold: 0.05,
+    times: [0.6, 0.6],
+    holds: [0.05, 0.05],
   },
   bike: {
-    frames: [
-      S({ torso: 38, thigh: 70, shin: 165, thigh2: 128, shin2: 196, uArm: 118, fArm: 84, anchor: { j: 'hip', x: 82, y: 104 } }),
-      S({ torso: 38, thigh: 105, shin: 196, thigh2: 92, shin2: 150, uArm: 118, fArm: 84, anchor: { j: 'hip', x: 82, y: 104 } }),
-      S({ torso: 38, thigh: 128, shin: 196, thigh2: 70, shin2: 165, uArm: 118, fArm: 84, anchor: { j: 'hip', x: 82, y: 104 } }),
-      S({ torso: 38, thigh: 92, shin: 150, thigh2: 105, shin2: 196, uArm: 118, fArm: 84, anchor: { j: 'hip', x: 82, y: 104 } }),
-    ],
+    frames: [0, 90, 180, 270].map((deg) => {
+      const r = (deg * Math.PI) / 180
+      const p: Vec = [110 + Math.cos(r) * 16, 160 + Math.sin(r) * 16]
+      const q: Vec = [110 - Math.cos(r) * 16, 160 - Math.sin(r) * 16]
+      return S({ hip: [82, 104], torso: 38, ankle: p, ankle2: q, hand: [140, 100] })
+    }),
     props: [
       { k: 'circle', x: 132, y: 162, r: 17 },
-      { k: 'line', pts: [[80, 112], [98, 156], [140, 104], [152, 98]], w: 5 },
-      { k: 'line', pts: [[98, 156], [98, 184]], w: 5 },
+      { k: 'line', pts: [[80, 112], [104, 160], [140, 104], [150, 98]], w: 5 },
+      { k: 'line', pts: [[104, 160], [104, 184]], w: 5 },
       { k: 'line', pts: [[62, 184], [156, 184]], w: 5 },
       { k: 'rect', x: 68, y: 106, w: 24, h: 6 },
     ],
     load: 'none',
     mode: 'cycle',
-    speed: 0.3,
-    hold: 0,
+    times: [0.28],
+    holds: [0],
   },
   rower: {
     frames: [
-      S({ torso: 22, thigh: 42, shin: 158, foot: 30, uArm: 96, fArm: 96, anchor: { j: 'hip', x: 98, y: 162 } }),
-      S({ torso: -22, thigh: 88, shin: 96, foot: 10, uArm: 212, fArm: 96, anchor: { j: 'hip', x: 62, y: 162 } }),
+      S({ hip: [98, 162], torso: 22, ankle: [142, 166], foot: 20, hand: [150, 128] }),
+      S({ hip: [64, 162], torso: -22, ankle: [142, 166], foot: 20, hand: SH(-14, 16) }),
     ],
-    props: [
-      { k: 'line', pts: [[30, 172], [184, 172]], w: 4 },
-      { k: 'pulley', at: [180, 150] },
-      { k: 'cable', from: [180, 150], j: 'hand' },
-    ],
+    props: [{ k: 'line', pts: [[30, 172], [186, 172]], w: 4 }, { k: 'pulley', at: [182, 150] }, { k: 'cable', from: [182, 150], j: 'hand' }],
     load: 'none',
-    speed: 0.9,
-    hold: 0.15,
+    times: [0.8, 1.2],
+    holds: [0.1, 0.1],
   },
   rope: {
-    frames: [S({ uArm: 150, fArm: 120, foot: 110 }), S({ uArm: 150, fArm: 120, foot: 110, anchor: { j: 'ankle', x: 96, y: 172 } })],
+    frames: [S({ hand: [116, 112], foot: 100 }), S({ hip: [96, 91], ankle: [96, 173], hand: [116, 104], foot: 110 })],
     load: 'none',
-    speed: 0.25,
-    hold: 0,
+    times: [0.22, 0.22],
+    holds: [0, 0],
   },
   abduction: {
     frames: [
@@ -607,10 +676,11 @@ export const ANIMS: Record<string, AnimDef> = {
     ],
     props: [{ k: 'rect', x: 66, y: 130, w: 68, h: 7 }, { k: 'plate', j: 'kneeR', r: 5, dx: 6 }, { k: 'plate', j: 'kneeL', r: 5, dx: -6 }],
     load: 'none',
+    times: LIFT_UP,
   },
 }
 
-// ---- exercise → animation ------------------------------------------------
+// ---- exercise → animation ---------------------------------------------------
 
 const MAP: Record<string, [string, Load?]> = {
   'bench-press': ['bench'],
@@ -816,11 +886,10 @@ export function buildAnim(key: string, loadOverride?: Load): FormAnim {
   const props: Prop[] = [...(def.props ?? [])]
   if (load === 'bb') {
     if (front) props.push({ k: 'between', a: 'handL', b: 'handR', ext: 26, w: 4 })
-    else if (def.barAt) props.push({ k: 'plate', j: def.barAt.j, dx: def.barAt.dx, dy: def.barAt.dy, r: def.plate ?? 15 })
-    else props.push({ k: 'plate', j: 'hand', dy: 2, r: def.plate ?? 15 })
+    else props.push({ k: 'plate', j: 'bar', r: def.plate ?? 15 })
   } else if (load === 'db') {
     if (front) props.push({ k: 'db', j: 'handR', dy: 3 }, { k: 'db', j: 'handL', dy: 3 })
-    else props.push({ k: 'db', j: 'hand', dy: 2 })
+    else props.push({ k: 'db', j: 'hand' })
   } else if (load === 'kb') props.push({ k: 'kb', j: 'hand' })
-  return { frames: def.frames, props, speed: def.speed, hold: def.hold, mode: def.mode, floor: def.floor }
+  return { frames: def.frames, props, times: def.times, holds: def.holds, mode: def.mode, floor: def.floor }
 }

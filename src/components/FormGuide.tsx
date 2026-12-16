@@ -14,16 +14,13 @@ export function FormGuide({ ex, compact = false }: { ex: Exercise; compact?: boo
   const [slow, setSlow] = useState(false)
   const { key, load } = animKeyFor(ex, poseFor(ex))
   const g = groupOfMuscle(ex.primary[0])
-  const anim = useMemo(() => {
-    const a = buildAnim(key, load)
-    return slow ? { ...a, speed: (a.speed ?? 1.1) * 2.2, hold: (a.hold ?? 0.35) * 2 } : a
-  }, [key, load, slow])
+  const anim = useMemo(() => buildAnim(key, load), [key, load])
   const guide = GUIDES[key] ?? FALLBACK_GUIDE
 
   return (
     <div className="col" style={{ gap: 14 }}>
       <div className="form-stage" style={{ ['--glow' as string]: g.color }}>
-        <FormAnimation anim={anim} highlight={highlightSegments(ex, g.color)} height={compact ? 210 : 250} playing={playing} />
+        <FormAnimation anim={anim} highlight={highlightSegments(ex, g.color)} height={compact ? 220 : 260} playing={playing} speed={slow ? 0.45 : 1} />
         <div className="form-controls">
           <button className="chip" onClick={() => setPlaying((p) => !p)} aria-label={playing ? 'Pause' : 'Play'}>
             <Icon name={playing ? 'pause' : 'play'} size={14} /> {playing ? 'Pause' : 'Play'}
