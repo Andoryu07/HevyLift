@@ -55,6 +55,7 @@ export function ActiveWorkout() {
 
   const volume = workoutVolume(w, getExercise)
   const sets = w.exercises.reduce((n, e) => n + e.sets.filter((s) => s.done).length, 0)
+  const totalSets = w.exercises.reduce((n, e) => n + e.sets.length, 0)
 
   const setExercises = (fn: (list: WorkoutExercise[]) => WorkoutExercise[]) =>
     updateActive((draft) => {
@@ -104,6 +105,9 @@ export function ActiveWorkout() {
         </button>
       </div>
 
+      <div className="workout-progress" aria-label={`${sets} of ${totalSets} sets done`}>
+        <div style={{ width: `${totalSets ? (sets / totalSets) * 100 : 0}%` }} />
+      </div>
       <div className="page-body" onPointerDown={primeAudio} style={{ paddingBottom: 120 }}>
         <div className="grid-3 card tight" style={{ marginBottom: 14 }}>
           <div className="stat">
@@ -198,7 +202,7 @@ export function MiniWorkout() {
   if (!w) return null
   return (
     <button className="mini-workout" onClick={() => push({ name: 'active' })}>
-      <Icon name="dumbbell" />
+      <span className="pulse" />
       <div className="grow">
         <div className="bold ellipsis">{w.name}</div>
         <div className="small" style={{ opacity: 0.85, fontVariantNumeric: 'tabular-nums' }}>
