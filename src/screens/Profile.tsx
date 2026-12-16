@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { LineChart } from '../components/Chart'
 import { Icon, type IconName } from '../components/Icon'
 import { RankBadge, RankLabel } from '../components/RankBadge'
-import { Page, Segmented, StatTile, TopBar, confirmDialog, toast } from '../components/ui'
+import { Page, ProgressBar, Segmented, StatTile, TopBar, confirmDialog, toast } from '../components/ui'
+import { achievements } from '../lib/achievements'
 import { exportCsv, exportJson, readBackup } from '../lib/backup'
 import { completedSets, fmtClock, fmtDate, fmtNumber, fromUnit, toUnit, workoutVolume } from '../lib/calc'
 import { push } from '../lib/nav'
@@ -47,6 +48,7 @@ export function ProfileTab() {
   const lv = levelFromXp(totalXp(workouts))
   const fileRef = useRef<HTMLInputElement>(null)
   const offline = useOfflineReady()
+  const badges = useMemo(() => achievements(workouts, ranks), [workouts, ranks])
   const gym = useActiveGym()
 
   const totals = workouts.reduce(
@@ -89,28 +91,20 @@ export function ProfileTab() {
         </button>
       </div>
 
-      <div className="card hero row" style={{ gap: 14 }}>
-        <div
-          style={{
-            width: 64,
-            height: 64,
-            borderRadius: 32,
-            background: 'var(--accent-grad)',
-            display: 'grid',
-            placeItems: 'center',
-            fontSize: 26,
-            fontWeight: 900,
-          }}
-        >
-          {(settings.name || 'L')[0].toUpperCase()}
-        </div>
-        <div className="grow">
-          <div style={{ fontSize: 20, fontWeight: 800 }}>{settings.name || 'Lifter'}</div>
-          <div className="small muted">
-            Level {lv.level} · <RankLabel rank={ranks.overall} small />
+      <div className="profile-banner" style={{ ['--tier' as string]: ranks.overall.score > 0 ? ranks.overall.tier.color : '#5b8cff' }}>
+        <RankBadge rank={ranks.overall} size={96} />
+        <div className="center">
+          <div style={{ fontSize: 22, fontWeight: 900 }}>{settings.name || 'Lifter'}</div>
+          <div className="small">
+            <RankLabel rank={ranks.overall} /> <span className="muted">· Level {lv.level}</span>
           </div>
         </div>
-        <RankBadge rank={ranks.overall} size={52} />
+        <div style={{ width: '70%' }}>
+          <ProgressBar value={lv.into / lv.need} />
+          <div className="tiny muted center" style={{ marginTop: 4 }}>
+            {lv.into} / {lv.need} XP to level {lv.level + 1}
+          </div>
+        </div>
       </div>
 
       <div className="grid-2" style={{ marginTop: 12 }}>
@@ -127,6 +121,28 @@ export function ProfileTab() {
           }
         />
         <StatTile icon="medal" color="#d98014" label="Personal records" value={totals.prs} />
+      </div>
+
+      <div className="section-title">
+        <span>Achievements</span>
+        <span className="tiny">
+          {badges.filter((x) => x.progress >= 1).length}/{badges.length}
+        </span>
+      </div>
+      <div className="badge-grid">
+        {badges.map((x) => {
+          const done = x.progress >= 1
+          return (
+            <div key={x.id} className={`ach ${done ? 'done' : ''}`} style={{ ['--c' as string]: x.color }} title={x.detail}>
+              <span className="ach-icon">
+                <Icon name={x.icon} size={20} stroke={2.3} />
+              </span>
+              <span className="ach-title">{x.title}</span>
+              {done ? <span className="tiny faint">{x.detail}</span> : <ProgressBar value={x.progress} color={x.color} />}
+              {!done && <span className="tiny faint">{x.label}</span>}
+            </div>
+          )
+        })}
       </div>
 
       <div className="section-title">Body & training</div>
