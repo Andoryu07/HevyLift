@@ -39,6 +39,7 @@ export function emptyData(): AppData {
     customExercises: [],
     bodyweights: [],
     gyms: [],
+    importAliases: {},
     active: null,
     rest: null,
   }
@@ -81,6 +82,7 @@ export function normalize(raw: Partial<AppData> | undefined | null): AppData {
     customExercises: Array.isArray(raw.customExercises) ? raw.customExercises : [],
     bodyweights: Array.isArray(raw.bodyweights) ? raw.bodyweights : [],
     gyms: Array.isArray(raw.gyms) ? raw.gyms : [],
+    importAliases: raw.importAliases && typeof raw.importAliases === 'object' ? raw.importAliases : {},
     active: raw.active ?? null,
     rest: raw.rest ?? null,
   }
@@ -422,6 +424,31 @@ export function saveCustomExercise(ex: Exercise) {
 
 export function deleteCustomExercise(id: string) {
   update((s) => ({ ...s, customExercises: s.customExercises.filter((e) => e.id !== id) }))
+}
+
+// ---- text import ---------------------------------------------------------
+
+/** Adds finished workouts (oldest first), filling in records and XP in date order. */
+export function importWorkouts(list: Workout[], aliases: Record<string, string>) {
+  update((s) => {
+    const all = [...s.workouts]
+    for (const w of [...list].sort((a, b) => a.startedAt - b.startedAt)) {
+      const before = all.filter((x) => x.startedAt < w.startedAt)
+      const prs = detectPRs(w, before)
+      all.push({ ...w, prs, xp: xpForWorkout(w, prs.length) })
+    }
+    all.sort((a, b) => a.startedAt - b.startedAt)
+    return { ...s, workouts: all, importAliases: { ...s.importAliases, ...aliases } }
+  })
+  flush()
+}
+
+/** Bodyweight logged on or before a date, else the current one. */
+export function bodyweightAt(ts: number): number {
+  const s = getState()
+  let bw = s.settings.bodyweight
+  for (const b of s.bodyweights) if (b.date <= ts + 86400000) bw = b.weight
+  return bw
 }
 
 // ---- gyms -------------------------------------------------------------

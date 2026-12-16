@@ -164,6 +164,8 @@ export interface AppData {
   customExercises: Exercise[]
   bodyweights: BodyweightEntry[]
   gyms: Gym[]
+  /** remembered "name as written" → exercise id, from text imports */
+  importAliases: Record<string, string>
   active: Workout | null
   rest: { endsAt: number; total: number } | null
 }
