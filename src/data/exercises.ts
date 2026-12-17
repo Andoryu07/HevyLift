@@ -1,4 +1,5 @@
 import type { Equipment, Exercise, LogType, Muscle, Region } from '../types'
+import { MORE_EXERCISES } from './exercisesMore'
 
 /**
  * Built-in exercise library.
@@ -72,7 +73,7 @@ function other(
   return { id, name, equipment, log, primary, secondary, region }
 }
 
-export const EXERCISES: Exercise[] = [
+const BASE_EXERCISES: Exercise[] = [
   // ---- Chest
   weighted('bench-press', 'Bench Press (Barbell)', 'barbell', ['chest'], ['triceps', 'shoulders'], 'upper', 2.0),
   weighted('incline-bench-press', 'Incline Bench Press (Barbell)', 'barbell', ['chest'], ['shoulders', 'triceps'], 'upper', 1.7),
@@ -206,6 +207,67 @@ export const EXERCISES: Exercise[] = [
   other('stair-climber', 'Stair Climber', 'machine', 'duration', ['quads', 'glutes'], ['calves'], 'lower'),
   other('jump-rope', 'Jump Rope', 'other', 'duration', ['calves'], ['quads', 'shoulders'], 'lower'),
 ]
+
+/** Other names people use for the base exercises (search and imports). */
+const ALIASES: Record<string, string[]> = {
+  'bench-press': ['bench', 'flat bench', 'bb bench'],
+  'db-bench-press': ['db bench', 'dumbbell press'],
+  'incline-db-press': ['incline db press', 'incline dumbbell press'],
+  'chest-press-machine': ['machine chest press', 'seated chest press'],
+  'pec-deck': ['butterfly', 'chest fly machine', 'machine fly'],
+  'cable-fly': ['cable crossover', 'crossovers'],
+  'overhead-press': ['ohp', 'military press', 'standing press', 'shoulder press'],
+  'db-shoulder-press': ['db shoulder press', 'dumbbell overhead press'],
+  'machine-shoulder-press': ['shoulder press machine'],
+  'lateral-raise': ['side raise', 'side lateral raise', 'lateral raises'],
+  'reverse-pec-deck': ['rear delt machine', 'reverse fly machine', 'rear delt fly machine'],
+  'face-pull': ['facepull', 'rope face pull'],
+  'barbell-row': ['bent over row', 'bb row', 'barbell bent over row'],
+  'db-row': ['one arm dumbbell row', 'single arm row', 'db row'],
+  'lat-pulldown': ['lat pull down', 'pulldown', 'wide pulldown'],
+  'seated-cable-row': ['cable row', 'seated row', 'low row'],
+  'machine-row': ['seated row machine', 'row machine'],
+  'straight-arm-pulldown': ['straight arm pushdown', 'lat pushdown'],
+  'pull-up': ['pullups', 'pull ups'],
+  'chin-up': ['chinups', 'chin ups'],
+  'assisted-pull-up': ['assisted pullup machine', 'gravitron'],
+  'back-extension': ['hyperextension', 'hyperextensions', '45 degree back extension', 'roman chair'],
+  'barbell-curl': ['bb curl', 'straight bar curl'],
+  'db-curl': ['dumbbell curl', 'biceps curl', 'bicep curl'],
+  'cable-curl': ['cable bicep curl', 'straight bar cable curl'],
+  'triceps-pushdown': ['tricep pushdown', 'cable pushdown', 'straight bar pushdown'],
+  'rope-pushdown': ['rope tricep pushdown', 'rope extension'],
+  'overhead-triceps-ext': ['french press', 'overhead extension'],
+  'cable-overhead-ext': ['overhead rope extension', 'overhead cable extension'],
+  'skull-crusher': ['lying triceps extension', 'french press lying'],
+  'squat': ['back squat', 'barbell squat'],
+  'leg-press': ['leg press machine', '45 degree leg press'],
+  'hack-squat': ['hack squat machine'],
+  'leg-extension': ['quad extension', 'leg extensions'],
+  'lying-leg-curl': ['hamstring curl', 'prone leg curl', 'leg curl'],
+  'seated-leg-curl': ['seated hamstring curl'],
+  'romanian-deadlift': ['rdl', 'romanian'],
+  'hip-thrust': ['barbell hip thrust'],
+  'hip-abduction': ['abductor machine', 'outer thigh machine', 'abductors'],
+  'hip-adduction': ['adductor machine', 'inner thigh machine', 'adductors'],
+  'standing-calf-raise': ['calf raise machine', 'standing calf'],
+  'seated-calf-raise': ['seated calf'],
+  'cable-crunch': ['kneeling cable crunch', 'rope crunch'],
+  'ab-crunch-machine': ['ab machine', 'abdominal crunch machine'],
+  'hanging-leg-raise': ['leg raises', 'hanging leg raises'],
+  'farmers-walk': ['farmer carry', 'farmers carry'],
+  'kb-swing': ['kettlebell swings', 'russian swing'],
+  'rack-pull': ['block pull'],
+  'trap-bar-deadlift': ['hex bar deadlift'],
+  'running': ['run', 'treadmill run', 'jog'],
+  'cycling': ['bike', 'stationary bike', 'spin bike'],
+  'rowing-machine': ['rower', 'erg', 'concept 2'],
+  'stair-climber': ['stairmaster', 'stair master'],
+}
+
+export const EXERCISES: Exercise[] = [...BASE_EXERCISES, ...MORE_EXERCISES].map((e) =>
+  ALIASES[e.id] ? { ...e, aliases: [...(e.aliases ?? []), ...ALIASES[e.id]] } : e,
+)
 
 export const MUSCLE_LABELS: Record<Muscle, string> = {
   chest: 'Chest',

@@ -59,6 +59,17 @@ export interface Exercise {
   custom?: boolean
   /** pictogram key, for custom exercises */
   icon?: string
+  /** pictogram key for library exercises (overrides the built-in mapping) */
+  pose?: string
+  /** form-demo key and what the hands hold */
+  anim?: string
+  animLoad?: 'bb' | 'db' | 'kb' | 'none'
+  /** gym equipment needed: every inner list needs one of its items */
+  requires?: string[][]
+  /** other names people use, for search and imports */
+  aliases?: string[]
+  /** exercise-specific form cues (otherwise the movement's cues are used) */
+  cues?: { steps: string[]; tips: string[] }
 }
 
 export type SetKind = 'normal' | 'warmup' | 'drop' | 'failure'
