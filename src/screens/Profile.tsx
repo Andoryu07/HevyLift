@@ -4,6 +4,7 @@ import { Icon, type IconName } from '../components/Icon'
 import { RankBadge, RankLabel } from '../components/RankBadge'
 import { Page, ProgressBar, Segmented, StatTile, TopBar, confirmDialog, toast } from '../components/ui'
 import { achievements } from '../lib/achievements'
+import { restAlertsMode, testRestAlert } from '../lib/restAlerts'
 import { exportCsv, exportJson, readBackup } from '../lib/backup'
 import { completedSets, fmtClock, fmtDate, fmtNumber, fromUnit, toUnit, workoutVolume } from '../lib/calc'
 import { push } from '../lib/nav'
@@ -238,6 +239,26 @@ export function SettingsPage() {
           <span className="bold">Keep screen on during workouts</span>
           <input type="checkbox" checked={s.keepScreenOn} onChange={(e) => setSettings({ keepScreenOn: e.target.checked })} style={{ width: 22, height: 22 }} />
         </label>
+        <div className="card tight col" style={{ gap: 10 }}>
+          <label className="row" style={{ justifyContent: 'space-between' }}>
+            <span className="bold">Rest alerts in the background</span>
+            <input type="checkbox" checked={s.restAlerts} onChange={(e) => setSettings({ restAlerts: e.target.checked })} style={{ width: 22, height: 22 }} />
+          </label>
+          <span className="small muted">
+            {restAlertsMode === 'native'
+              ? 'Shows the countdown in your notifications and vibrates when rest is over, even with the screen off or the app closed.'
+              : 'Web version: shows a notification while the browser keeps the app running. Browsers pause web apps when the phone is locked, so for alerts with the screen off use the Android app.'}
+          </span>
+          <button
+            className="btn sm"
+            onClick={async () => {
+              await testRestAlert()
+              toast(restAlertsMode === 'native' ? 'Test alert in 5 s – lock your phone now' : 'Test notification in 5 s')
+            }}
+          >
+            <Icon name="timer" size={16} /> Send a test alert
+          </button>
+        </div>
         <button
           className="btn danger block"
           style={{ marginTop: 20 }}

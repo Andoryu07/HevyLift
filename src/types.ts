@@ -156,6 +156,8 @@ export interface Settings {
   weeklyGoal: number
   onboarded: boolean
   keepScreenOn: boolean
+  /** alert when rest ends while the app is in the background */
+  restAlerts: boolean
   /** gym whose equipment filters the exercise list */
   activeGymId?: string
 }
@@ -178,5 +180,5 @@ export interface AppData {
   /** remembered "name as written" → exercise id, from text imports */
   importAliases: Record<string, string>
   active: Workout | null
-  rest: { endsAt: number; total: number } | null
+  rest: { endsAt: number; total: number; label?: string } | null
 }

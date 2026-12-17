@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ExerciseList } from '../components/ExerciseList'
 import { Icon } from '../components/Icon'
 import { RestTimerBar, primeAudio } from '../components/RestTimer'
+import { enableRestAlerts } from '../lib/restAlerts'
 import { Page, Sheet, confirmDialog, toast, useTick } from '../components/ui'
 import { fmtClock, fmtNumber, toUnit, workoutVolume } from '../lib/calc'
 import { back, push, replace } from '../lib/nav'
@@ -14,6 +15,9 @@ import {
   useStore,
 } from '../lib/store'
 import type { WorkoutExercise } from '../types'
+
+/** Ask for notification permission once, on the first completed set (needs a tap). */
+let askedForAlerts = false
 
 function useWakeLock(enabled: boolean) {
   useEffect(() => {
@@ -150,7 +154,14 @@ export function ActiveWorkout() {
             const i = w.exercises.findIndex((e) => e.id === we.id)
             const nextInSuperset = we.supersetId && w.exercises[i + 1]?.supersetId === we.supersetId
             if (nextInSuperset) return
-            startRest(we.restSeconds ?? settings.restSeconds)
+            const ex = getExercise(we.exerciseId)
+            const done = we.sets.filter((s) => s.done).length + 1
+            const label = ex ? (done < we.sets.length ? `${ex.name} · set ${done + 1} of ${we.sets.length}` : `${ex.name} done`) : undefined
+            if (settings.restAlerts && !askedForAlerts) {
+              askedForAlerts = true
+              enableRestAlerts()
+            }
+            startRest(we.restSeconds ?? settings.restSeconds, label)
           }}
         />
 

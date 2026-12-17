@@ -28,6 +28,7 @@ export const DEFAULT_SETTINGS: Settings = {
   weeklyGoal: 3,
   onboarded: false,
   keepScreenOn: true,
+  restAlerts: true,
 }
 
 export function emptyData(): AppData {
@@ -263,9 +264,9 @@ export function updateActive(fn: (w: Workout) => void) {
   })
 }
 
-export function startRest(seconds: number) {
+export function startRest(seconds: number, label?: string) {
   if (seconds <= 0) return
-  update((s) => ({ ...s, rest: { endsAt: Date.now() + seconds * 1000, total: seconds } }))
+  update((s) => ({ ...s, rest: { endsAt: Date.now() + seconds * 1000, total: seconds, label } }))
 }
 
 export function adjustRest(delta: number) {

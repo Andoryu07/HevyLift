@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { fmtClock } from '../lib/calc'
 import { adjustRest, stopRest, useStore } from '../lib/store'
+import { cancelRestAlert, scheduleRestAlert, webRestFinished } from '../lib/restAlerts'
 import { Icon } from './Icon'
 import { useTick } from './ui'
 
@@ -36,17 +37,40 @@ export function primeAudio() {
   }
 }
 
-/** Ends the rest period, wherever the user is in the app. */
+/** Ends the rest period, wherever the user is in the app, and keeps background alerts in sync. */
 export function RestWatcher() {
   const rest = useStore((s) => s.rest)
+  const alerts = useStore((s) => s.settings.restAlerts)
   const now = useTick(500, !!rest)
   const fired = useRef<number | null>(null)
+  const scheduled = useRef<number | null>(null)
+
+  // hand the timer to the background alert (native alarm in the Android app)
+  useEffect(() => {
+    if (rest && alerts) {
+      if (scheduled.current !== rest.endsAt) {
+        scheduled.current = rest.endsAt
+        scheduleRestAlert(rest.endsAt, rest.label)
+      }
+    } else if (scheduled.current !== null) {
+      const finished = scheduled.current <= Date.now() + 500
+      scheduled.current = null
+      cancelRestAlert({ finished })
+    }
+  }, [rest, alerts])
+
   useEffect(() => {
     if (!rest) return
     if (now >= rest.endsAt && fired.current !== rest.endsAt) {
       fired.current = rest.endsAt
-      beep()
-      navigator.vibrate?.([200, 100, 200])
+      // Only alert if we're on time; if the app was asleep the background alert already did.
+      if (now - rest.endsAt < 3000) {
+        if (document.visibilityState === 'hidden') webRestFinished()
+        else {
+          beep()
+          navigator.vibrate?.([200, 100, 200])
+        }
+      }
       stopRest()
     }
   }, [now, rest])
