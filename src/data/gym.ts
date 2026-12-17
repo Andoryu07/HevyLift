@@ -65,6 +65,39 @@ export const GYM_ITEMS: GymItem[] = [
   { id: 'bands', name: 'Resistance bands', category: 'accessories', icon: [['E', 'M6,22 C6,10 42,10 42,22 C42,34 6,34 6,22 Z'], ['E', 'M12,28 C12,20 36,20 36,28 C36,38 12,38 12,28 Z']] },
   { id: 'ab_wheel', name: 'Ab wheel', category: 'accessories', icon: [['c', 24, 26, 11], ['C', 24, 26, 3.5], ['l', '6,26 42,26']] },
   { id: 'plyo_box', name: 'Plyo box', category: 'accessories', icon: [['r', 6, 18, 30, 25], ['E', 'M6,18 L14,9 L43,9 L36,18 M43,9 L43,34 L36,43']] },
+  // ---- extended catalogue
+  { id: 'landmine', name: 'Landmine', category: 'free', icon: [['l', '8,40 38,12'], ['C', 8, 40, 4], ['p', 35, 4, 6, 14]] },
+  { id: 'safety_squat_bar', name: 'Safety squat bar', category: 'free', icon: [['l', '4,26 44,26'], ['p', 6, 17, 4, 18], ['p', 38, 17, 4, 18], ['E', 'M17,26 Q17,14 24,14 Q31,14 31,26'], ['l', '20,27 16,37'], ['l', '28,27 32,37']] },
+  { id: 'swiss_bar', name: 'Swiss / multi-grip bar', category: 'free', icon: [['r', 11, 15, 26, 18], ['l', '17,15 17,33'], ['l', '24,15 24,33'], ['l', '31,15 31,33'], ['e', '2,24 11,24'], ['e', '37,24 46,24']] },
+  { id: 'medicine_ball', name: 'Medicine / slam ball', category: 'free', icon: [['c', 24, 26, 14], ['E', 'M11,22 Q24,32 37,22'], ['E', 'M11,31 Q24,21 37,31']] },
+  { id: 'sandbag', name: 'Sandbag', category: 'free', icon: [['r', 8, 19, 32, 18], ['l', '15,19 18,12 30,12 33,19']] },
+  { id: 'dip_belt', name: 'Dip belt / weight vest', category: 'free', icon: [['E', 'M8,12 Q24,30 40,12'], ['e', '24,23 24,32'], ['C', 24, 37, 6]] },
+  { id: 'decline_bench', name: 'Decline / sit-up bench', category: 'racks', icon: [['l', '8,18 38,30'], ['C', 6, 14, 3], ['e', '14,22 14,42'], ['e', '34,30 34,42'], ['e', '8,42 40,42']] },
+  { id: 'ghd', name: 'Glute-ham developer (GHD)', category: 'racks', icon: [['p', 10, 18, 16, 6], ['l', '33,12 39,26'], ['C', 34, 18, 3], ['e', '8,42 28,24 40,42']] },
+  { id: 'reverse_hyper', name: 'Reverse hyper', category: 'racks', icon: [['p', 8, 18, 26, 6], ['e', '14,24 14,42'], ['e', '30,24 30,42'], ['e', '37,18 41,36'], ['C', 41, 37, 3]] },
+  { id: 'captains_chair', name: "Captain's chair", category: 'racks', icon: [['p', 20, 6, 8, 24], ['p', 9, 14, 11, 4], ['p', 28, 14, 11, 4], ['e', '24,30 24,44'], ['e', '14,44 34,44']] },
+  { id: 'rings', name: 'Gymnastic rings', category: 'racks', icon: [['e', '16,4 16,19'], ['e', '32,4 32,19'], ['c', 16, 26, 6.5], ['c', 32, 26, 6.5]] },
+  { id: 'trx', name: 'Suspension trainer (TRX)', category: 'racks', icon: [['e', '24,4 24,10'], ['e', '24,10 14,31'], ['e', '24,10 34,31'], ['l', '9,31 19,34'], ['l', '29,34 39,31']] },
+  { id: 'sissy_bench', name: 'Sissy squat bench', category: 'racks', icon: [['p', 26, 38, 14, 4], ['C', 30, 26, 4], ['e', '30,26 30,44'], ['e', '20,44 42,44']] },
+  { id: 'pendulum_squat', name: 'Pendulum squat', category: 'machines', icon: [['e', '8,44 8,10 30,10'], ['l', '30,10 36,34'], ['p', 30, 30, 12, 5], ['C', 22, 14, 4]] },
+  { id: 'belt_squat', name: 'Belt squat', category: 'machines', icon: [['p', 6, 36, 36, 6], ['E', 'M16,20 Q24,30 32,20'], ['l', '40,18 24,26'], ['C', 40, 18, 3]] },
+  { id: 'glute_drive', name: 'Hip thrust machine', category: 'machines', icon: [['p', 6, 22, 16, 6], ['l', '22,22 40,22'], ['p', 26, 17, 11, 4], ['e', '4,42 44,42'], ['e', '14,28 14,42']] },
+  { id: 'chest_supported_row', name: 'Chest-supported row', category: 'machines', icon: [['l', '10,40 28,13'], ['l', '30,22 41,22'], ['e', '6,43 42,43'], ['e', '20,28 20,43']] },
+  { id: 'plate_loaded_press', name: 'Plate-loaded press', category: 'machines', icon: [['e', '13,6 13,32'], ['p', 13, 30, 15, 4], ['e', '20,34 20,44'], ['l', '16,14 38,20'], ['C', 40, 22, 5]] },
+  { id: 'incline_press_machine', name: 'Incline press machine', category: 'machines', icon: [['e', '10,36 20,8'], ['p', 10, 32, 14, 4], ['l', '20,12 39,6'], ['C', 40, 8, 4], ['e', '16,36 16,44']] },
+  { id: 'iso_pulldown', name: 'Plate-loaded pulldown', category: 'machines', icon: [['e', '32,4 32,44'], ['e', '32,4 10,10'], ['l', '8,10 14,20'], ['p', 18, 34, 14, 4], ['C', 36, 8, 4]] },
+  { id: 'iso_row', name: 'Plate-loaded row', category: 'machines', icon: [['p', 8, 14, 6, 16], ['p', 8, 32, 14, 4], ['l', '14,22 36,22'], ['C', 38, 30, 5], ['e', '4,44 44,44']] },
+  { id: 'dip_machine', name: 'Seated dip machine', category: 'machines', icon: [['e', '13,6 13,32'], ['p', 13, 30, 15, 4], ['e', '20,34 20,44'], ['l', '26,14 26,26 32,26']] },
+  { id: 'curl_machine', name: 'Bicep curl machine', category: 'machines', icon: [['l', '10,18 26,26'], ['l', '26,26 36,14'], ['C', 38, 12, 3], ['p', 28, 32, 10, 4], ['e', '20,26 20,44']] },
+  { id: 'triceps_machine', name: 'Triceps extension machine', category: 'machines', icon: [['l', '10,18 26,26'], ['l', '26,26 36,36'], ['C', 38, 38, 3], ['e', '20,26 20,44']] },
+  { id: 'lateral_raise_machine', name: 'Lateral raise machine', category: 'machines', icon: [['p', 16, 30, 16, 4], ['e', '24,6 24,30'], ['l', '9,15 19,20'], ['l', '39,15 29,20'], ['e', '24,34 24,44']] },
+  { id: 'kickback_machine', name: 'Glute kickback machine', category: 'machines', icon: [['p', 8, 14, 14, 5], ['p', 10, 28, 10, 4], ['l', '24,32 40,22'], ['e', '4,44 44,44'], ['e', '14,32 14,44']] },
+  { id: 'rotary_torso', name: 'Rotary torso machine', category: 'machines', icon: [['p', 16, 30, 16, 4], ['p', 13, 12, 22, 5], ['e', '24,34 24,44'], ['a', 'M8,24 Q24,32 40,24 M36,21 L40,24 L36,27']] },
+  { id: 'back_ext_machine', name: 'Back extension machine', category: 'machines', icon: [['e', '13,6 13,32'], ['p', 13, 30, 15, 4], ['e', '20,34 20,44'], ['p', 4, 10, 5, 14]] },
+  { id: 'air_bike', name: 'Air bike', category: 'cardio', icon: [['c', 33, 30, 10], ['e', '33,30 26,40'], ['e', '14,44 26,40 40,44'], ['l', '9,18 18,18'], ['e', '14,18 22,36'], ['l', '22,8 29,20']] },
+  { id: 'ski_erg', name: 'Ski erg', category: 'cardio', icon: [['r', 18, 4, 12, 40], ['e', '20,8 13,22'], ['e', '28,8 35,22'], ['l', '11,22 15,27'], ['l', '33,27 37,22']] },
+  { id: 'sled', name: 'Sled / prowler', category: 'cardio', icon: [['l', '6,40 42,40'], ['r', 10, 24, 24, 14], ['l', '29,8 32,24'], ['l', '36,8 39,24']] },
+  { id: 'battle_ropes', name: 'Battle ropes', category: 'cardio', icon: [['E', 'M4,18 Q12,8 20,18 Q28,28 36,18 Q40,12 44,16'], ['E', 'M4,30 Q12,20 20,30 Q28,40 36,30 Q40,24 44,28'], ['C', 4, 24, 3]] },
 ]
 
 export const GYM_ITEM = Object.fromEntries(GYM_ITEMS.map((g) => [g.id, g])) as Record<string, GymItem>
@@ -191,7 +224,7 @@ const BY_EQUIPMENT: Partial<Record<Equipment, string[][]>> = {
 }
 
 export function requirementsFor(ex: Exercise): string[][] {
-  return REQUIRES[ex.id] ?? (ex.custom ? BY_EQUIPMENT[ex.equipment] ?? [] : [])
+  return ex.requires ?? REQUIRES[ex.id] ?? (ex.custom ? BY_EQUIPMENT[ex.equipment] ?? [] : [])
 }
 
 export function isAvailable(ex: Exercise, equipment: Set<string>): boolean {
@@ -203,8 +236,8 @@ export const GYM_PRESETS: { id: string; name: string; items: string[] }[] = [
   {
     id: 'garage',
     name: 'Garage gym',
-    items: ['barbell', 'ez_bar', 'dumbbells', 'kettlebells', 'flat_bench', 'adjustable_bench', 'squat_rack', 'pullup_bar', 'dip_station', 'bands', 'plyo_box', 'ab_wheel'],
+    items: ['barbell', 'ez_bar', 'dumbbells', 'kettlebells', 'flat_bench', 'adjustable_bench', 'squat_rack', 'pullup_bar', 'dip_station', 'bands', 'plyo_box', 'ab_wheel', 'landmine', 'rings', 'dip_belt', 'medicine_ball'],
   },
-  { id: 'home', name: 'Home dumbbells', items: ['dumbbells', 'adjustable_bench', 'pullup_bar', 'bands', 'ab_wheel', 'jump_rope'] },
-  { id: 'bodyweight', name: 'Bodyweight / park', items: ['pullup_bar', 'dip_station'] },
+  { id: 'home', name: 'Home dumbbells', items: ['dumbbells', 'adjustable_bench', 'pullup_bar', 'bands', 'ab_wheel', 'jump_rope', 'trx'] },
+  { id: 'bodyweight', name: 'Bodyweight / park', items: ['pullup_bar', 'dip_station', 'rings'] },
 ]
