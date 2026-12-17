@@ -3,6 +3,6 @@ dist
 dist-ssr
 *.local
 .DS_Store
-android
-ios
+/android
+/ios
 *.tsbuildinfo
