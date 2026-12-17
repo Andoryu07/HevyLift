@@ -6,15 +6,15 @@ Everything is stored on the device, so it works fully offline.
 ## Features
 
 - **Workout logging** – sets with weight × reps, bodyweight (+/- load), reps-only, time and distance exercises; warm-up, drop and failure sets; RPE; notes; supersets; previous-session values shown inline; plate calculator.
-- **Rest timer** – starts when you tick a set, per-exercise durations, ±15 s, sound and vibration, keeps the screen awake.
+- **Rest timer** – starts when you tick a set, per-exercise durations, ±15 s, sound and vibration, keeps the screen awake. In the Android app the countdown also shows in your notifications and an exact alarm vibrates when rest is over, even with the screen off or the app closed (web browsers pause apps when the phone is locked, so the web version can only alert while it's running).
 - **Routines & programs** – build your own, save any finished workout as a routine, or add a ready-made program (Full Body, 5×5, Upper/Lower, Push Pull Legs, Bodyweight).
 - **Strength ranks** – every ranked exercise is scored against strength standards for your bodyweight and sex. Nine tiers (Iron → Bronze → Silver → Gold → Platinum → Diamond → Champion → Titan → Olympian), each with divisions III, II and I.
 - **Body graph** – front and back muscle map coloured by the rank of each muscle; tap a muscle to see what drives it. Muscle ranks feed an overall rank.
 - **Progress** – per-exercise charts (estimated 1RM, heaviest weight, volume, reps), personal records, strength standards table, history calendar, weekly charts, bodyweight log.
 - **XP & levels, weekly streaks and goals.**
-- **117 built-in exercises** with pictogram icons, plus your own custom exercises.
+- **297 built-in exercises** (machine, cable, grip and single-arm variants, calisthenics, conditioning) with pictogram icons and alternative names for search, plus your own custom exercises.
 - **Form demos** – an animated figure shows every exercise, with the working muscles lit up, plus step-by-step cues and form tips (also one tap away during a workout).
-- **Virtual gym** – mark the equipment your gym has and the exercise list shows only what you can do there.
+- **Virtual gym** – 69 equipment items; mark what your gym has and the exercise list shows only what you can do there.
 - **Import from notes** – paste a training log from Samsung Notes, Google Keep or any text (e.g. `Bench press 8x80, 8x80` or `3x10x26`); dates start new workouts, names are matched to the exercise library (English abbreviations and Czech names included), and your corrections are remembered.
 - **Achievements** – badges for consistency, volume, records and ranks.
 - **Backup** – export/restore JSON, export workouts to CSV.
