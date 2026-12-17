@@ -55,7 +55,10 @@ export function useExerciseSearch() {
     return allExercises()
       .filter((e) => (!muscle || e.primary.includes(muscle) || e.secondary.includes(muscle)) && (!equipment || e.equipment === equipment))
       .filter((e) => !gymSet || isAvailable(e, gymSet))
-      .filter((e) => words.every((w) => `${e.name} ${e.primary.join(' ')} ${e.equipment}`.toLowerCase().includes(w)))
+      .filter((e) => {
+        const hay = `${e.name} ${e.primary.join(' ')} ${e.equipment} ${(e.aliases ?? []).join(' ')}`.toLowerCase().replace(/-/g, ' ')
+        return words.every((w) => hay.includes(w.replace(/-/g, ' ')))
+      })
       .sort((a, b) => a.name.localeCompare(b.name))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query, muscle, equipment, custom, gymSet])

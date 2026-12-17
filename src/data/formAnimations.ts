@@ -880,7 +880,16 @@ export function highlightSegments(ex: Exercise, color: string): Partial<Record<S
   return out
 }
 
+function defaultLoad(ex: Exercise): Load | undefined {
+  if (ex.equipment === 'barbell') return 'bb'
+  if (ex.equipment === 'dumbbell') return 'db'
+  if (ex.equipment === 'kettlebell') return 'kb'
+  if (ex.equipment === 'bodyweight' || ex.equipment === 'cable' || ex.equipment === 'machine') return 'none'
+  return undefined
+}
+
 export function animKeyFor(ex: Exercise, pose: string): { key: string; load?: Load } {
+  if (ex.anim && ANIMS[ex.anim]) return { key: ex.anim, load: ex.animLoad ?? defaultLoad(ex) }
   const m = MAP[ex.id]
   if (m) return { key: m[0], load: m[1] }
   return { key: BY_POSE[pose] ?? 'curl', load: ex.equipment === 'barbell' ? 'bb' : ex.equipment === 'dumbbell' ? 'db' : ex.equipment === 'kettlebell' ? 'kb' : undefined }

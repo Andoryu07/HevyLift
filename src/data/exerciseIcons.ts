@@ -455,5 +455,6 @@ const BY_EQUIPMENT: Record<Equipment, Pose> = {
 
 export function poseFor(ex: Exercise): Pose {
   if (ex.icon && ex.icon in POSES) return ex.icon as Pose
+  if (ex.pose && ex.pose in POSES) return ex.pose as Pose
   return BY_ID[ex.id] ?? BY_EQUIPMENT[ex.equipment]
 }

@@ -339,12 +339,12 @@ export function matchExercise(raw: string, all: Exercise[], usage: Map<string, n
   const wantEquip = [...t].map((w) => EQUIP_WORDS[w]).find(Boolean)
   let best: Exercise | null = null
   let bestScore = 0
-  for (const ex of all) {
-    const e = new Set(tokens(ex.name, false))
+  const scoreName = (ex: Exercise, name: string): number => {
+    const e = new Set(tokens(name, false))
     let common = 0
     for (const w of t) if (e.has(w)) common++
-    if (!common) continue
-    // Dice similarity on tokens, ignoring the equipment word in the library name
+    if (!common) return 0
+    // Dice similarity on tokens, ignoring equipment words in the library name
     const eCore = [...e].filter((w) => !EQUIP_WORDS[w])
     const tCore = [...t].filter((w) => !EQUIP_WORDS[w])
     let coreCommon = 0
@@ -353,7 +353,11 @@ export function matchExercise(raw: string, all: Exercise[], usage: Map<string, n
     if (wantEquip) score += ex.equipment === wantEquip ? 0.15 : -0.25
     else if (ex.equipment === 'barbell') score += 0.04
     score += Math.min(0.08, (usage.get(ex.id) ?? 0) * 0.01)
-    if (basic(ex.name.replace(/\s*\(.*\)/, '')) === key) score += 0.3
+    if (basic(name.replace(/\s*\(.*\)/, '')) === key || basic(name) === basic(raw)) score += 0.3
+    return score
+  }
+  for (const ex of all) {
+    const score = Math.max(scoreName(ex, ex.name), ...(ex.aliases ?? []).map((a) => scoreName(ex, a) - 0.02))
     if (score > bestScore) {
       bestScore = score
       best = ex

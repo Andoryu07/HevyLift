@@ -15,7 +15,7 @@ export function FormGuide({ ex, compact = false }: { ex: Exercise; compact?: boo
   const { key, load } = animKeyFor(ex, poseFor(ex))
   const g = groupOfMuscle(ex.primary[0])
   const anim = useMemo(() => buildAnim(key, load), [key, load])
-  const guide = GUIDES[key] ?? FALLBACK_GUIDE
+  const guide = ex.cues ?? GUIDES[key] ?? FALLBACK_GUIDE
 
   return (
     <div className="col" style={{ gap: 14 }}>
